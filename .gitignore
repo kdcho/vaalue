@@ -1,0 +1,25 @@
+# Local configuration & diagnostics
+config.toml
+*.har
+.env
+
+# Build output
+/vaalue
+*.exe
+*.exe~
+*.old
+*.old*
+vaalue.exe.*
+/dist/
+vaalue.log
+query_cache.json
+tradedata_cache.json
+pricecheck_history.json
+window_state.json
+ritual_catalog.json
+trade_site_rates.json
+ritual_icons/
+
+# Go
+*.test
+*.out

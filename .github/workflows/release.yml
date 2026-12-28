@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Build and package Windows release
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $stage = "dist/package"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          go build -tags "desktop,production" -ldflags "-H windowsgui" -o "$stage/vaalue.exe" ./cmd/vaalue
+          Copy-Item config.example.toml, README.md, LICENSE -Destination $stage
+          $zip = "dist/Vaalue-$tag-windows-amd64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  Vaalue-$tag-windows-amd64.zip" | Out-File -FilePath "$zip.sha256" -Encoding ascii
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zip = "dist/Vaalue-$tag-windows-amd64.zip"
+          gh release create $tag $zip "$zip.sha256" --generate-notes --title "Vaalue $tag"

@@ -1,0 +1,51 @@
+# Vaalue — example configuration.
+# On first launch Vaalue automatically creates a clean `config.toml` for you.
+# No Path of Exile login or manual credentials are required for price checking.
+
+# Optional editor launched by the `E` hotkey to edit config.toml.
+# Empty defaults to Notepad++ (falls back to Notepad if not installed).
+editor = ""
+
+# UI text scale percentage (85-150, default 100) for both main app & overlay.
+font_scale = 100
+# Color theme: "dark" (Obsidian Dark) or "light" (Warm Alabaster Light).
+theme = "dark"
+# Keep the in-game Price Checker overlay dark even when the main app uses light theme.
+overlay_keep_dark = false
+# Show the Log drawer button in the bottom status bar (hidden by default).
+show_log_button = false
+# In-game quick /hideout hotkey (PoE2 focused only; sends Enter -> /hideout -> Enter).
+hideout_hotkey_enabled = true
+hideout_hotkey = "F5"
+
+# Integrated PoE2 Price Checker & interactive in-game overlay.
+[pricecheck]
+enabled = true
+# Show the interactive WebView2 popup next to your cursor over borderless PoE2.
+overlay_enabled = true
+# Global hotkey (only active while Path of Exile 2 is the foreground window).
+hotkey = "Ctrl+D"
+# Auto-search (debounced) when you toggle or edit filters; opening with Ctrl+D
+# never fires an initial search until you pick your filters or click Search.
+auto_search = true
+debounce_ms = 450
+# Default trade status: "securable" (Instant Buyout), "available" (All Online), or "any".
+default_status = "securable"
+# Auto-calculated minimum roll tolerance below your item's rolled value (%).
+roll_tolerance_pct = 15
+# Project uncorrupted <20% quality Armour/Evasion/ES and weapon pDPS to Q20
+# (matching how pathofexile2.com/trade indexes equipment stats).
+normalize_quality = true
+# Restore your previous clipboard contents after capturing the hovered item.
+restore_clipboard = true
+# Persist recent checked items & session loot value to pricecheck_history.json.
+save_history = true
+
+# Passive screen-capture price overlay for the PoE2 Ritual Favours window
+# (currency, omens, and uniques). Requires borderless-windowed PoE2.
+[ritual]
+enabled = true
+hotkey = "F6"
+auto_detect = false
+dim_enabled = true
+dim_below_ex = 10

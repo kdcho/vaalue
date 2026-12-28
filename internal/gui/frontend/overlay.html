@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-style="poe2" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaalue Price Check</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pricecheck.css" />
+  <link rel="stylesheet" href="components.css" />
+  <link rel="stylesheet" href="themes.css" />
+</head>
+<body class="overlay-body">
+  <div id="overlay-root" class="overlay-shell"></div>
+
+  <script src="segments.js"></script>
+  <script src="pricecheck.js"></script>
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token") || "";
+
+      async function postJSON(path, body) {
+        const resp = await fetch(path, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Overlay-Token": token,
+          },
+          body: JSON.stringify(body ?? {}),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        return data;
+      }
+
+      const transport = {
+        runQuery: (spec) => postJSON("/api/query", { spec }),
+        loadMore: (spec) => postJSON("/api/more", { spec }),
+        relax: (spec, pct) => postJSON("/api/relax", { spec, pct }),
+        dropWeakest: (spec) => postJSON("/api/drop", { spec }),
+        cleanBase: (spec) => postJSON("/api/base", { spec }),
+        openURL: (url) => postJSON("/api/open", { url }),
+      };
+
+      const ui = window.PriceCheckUI.mount(document.getElementById("overlay-root"), {
+        mode: "overlay",
+        transport,
+        onClose: () => postJSON("/api/hide", {}).catch(() => {}),
+        onPinChange: (pinned) => postJSON("/api/pin", { pinned }).catch(() => {}),
+        onHoverCardChange: (expanded) => postJSON("/api/expand", { expanded }).catch(() => {}),
+      });
+
+      window.__pcOverlayLoad = (payload) => {
+        if (!payload) return;
+        if (payload.settings) {
+          ui.setSettings(payload.settings);
+          if (payload.settings.theme) {
+            document.documentElement.dataset.theme = payload.settings.theme === "light" ? "light" : "dark";
+          }
+          if (payload.settings.uiStyle) {
+            const raw = payload.settings.uiStyle === "glass" ? "apple" : payload.settings.uiStyle;
+            const validStyles = new Set(["poe2", "apple", "clean"]);
+            document.documentElement.dataset.style = validStyles.has(raw) ? raw : "poe2";
+          }
+          if (ui.refreshTheme) ui.refreshTheme();
+          if (payload.settings.fontScale) {
+            const scale = Math.max(85, Math.min(150, Number(payload.settings.fontScale) || 100));
+            document.documentElement.style.zoom = String(scale / 100);
+          }
+        }
+        if (payload.rateLimits) ui.setRateLimits(payload.rateLimits);
+        if (payload.prepared) {
+          ui.loadPrepared(payload.prepared, !!payload.autoSearch);
+        }
+      };
+
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          postJSON("/api/hide", {}).catch(() => {});
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

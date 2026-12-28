@@ -1,0 +1,2046 @@
+/* === Vaalue Multi-Theme System: poe2, apple, clean === */
+/* Loaded after style.css, pricecheck.css, splash.css, and components.css. */
+
+/* Self-hosted SIL OFL serif + small-caps (Fontin-inspired, zero external requests) */
+@font-face {
+  font-family: "Alegreya";
+  src: url("fonts/Alegreya-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya";
+  src: url("fonts/Alegreya-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya SC";
+  src: url("fonts/AlegreyaSC-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya SC";
+  src: url("fonts/AlegreyaSC-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya SC";
+  src: url("fonts/AlegreyaSC-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =========================================================================
+   1. TOKEN PALETTES (3 styles x 2 modes: poe2, apple, clean)
+   ========================================================================= */
+
+/* --- Style 1: Obsidian + Filigree (Dark, Default) --- */
+:root,
+:root[data-style="poe2"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #090a0d;
+  --bg-backdrop:
+    radial-gradient(ellipse 960px 560px at 50% -6%, rgba(120, 134, 168, 0.12) 0%, transparent 72%),
+    radial-gradient(ellipse 720px 460px at 14% 94%, rgba(62, 74, 104, 0.10) 0%, transparent 70%),
+    radial-gradient(ellipse 720px 460px at 86% 90%, rgba(44, 86, 94, 0.08) 0%, transparent 70%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.008) 0px, rgba(255, 255, 255, 0.008) 1px, transparent 1px, transparent 5px),
+    #090a0d;
+
+  --panel: #101216;
+  --panel-elev: #161920;
+  --surface-sunken: #0b0d11;
+  --surface-header: #14171e;
+  --surface-hover: #1e222b;
+  --surface-popover: #111319;
+  --surface-inset: #0b0d11;
+  --surface-subtle: rgba(182, 191, 207, 0.03);
+  --surface-row-hover: rgba(182, 191, 207, 0.055);
+  --surface-card-soft: rgba(16, 18, 22, 0.72);
+  --surface-track: #1b1f27;
+  --surface-badge: #171b23;
+  --row-sep: rgba(162, 173, 194, 0.13);
+  --border: rgba(162, 173, 194, 0.18);
+  --border-strong: rgba(162, 173, 194, 0.34);
+
+  /* Component tokens */
+  --comp-btn-radius: 2px;
+  --comp-icon-radius: 2px;
+  --comp-badge-radius: 2px;
+  --comp-seg-radius: 2px;
+  --comp-seg-item-radius: 1px;
+  --comp-input-radius: 2px;
+  --comp-chip-radius: 2px;
+  --comp-nav-radius: 2px;
+  --comp-sec-bg: #161920;
+  --comp-sec-hover: #1e222b;
+  --comp-sec-border: rgba(162, 173, 194, 0.22);
+  --comp-sec-border-hover: rgba(162, 173, 194, 0.38);
+
+  --switch-bg: #1e222b;
+  --switch-knob: #9aa3b5;
+  --switch-on-bg: #24804b;
+  --switch-on-border: #38a866;
+  --switch-on-knob: #f3f9f5;
+  --comp-switch-border: 1px solid var(--border-strong);
+  --comp-switch-w: 36px;
+  --comp-switch-h: 20px;
+  --comp-switch-knob: 14px;
+  --comp-switch-travel: 16px;
+  --comp-switch-sm-w: 32px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-knob: 12px;
+  --comp-switch-sm-travel: 14px;
+
+  --scroll-thumb: #2b313e;
+  --scroll-thumb-hover: #424a5c;
+  --backdrop: rgba(4, 5, 8, 0.78);
+  --shadow-lg: 0 22px 64px rgba(0, 0, 0, 0.72);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.68);
+
+  --text: #d5d9e2;
+  --text-dim: #a4acbd;
+  --text-muted: #868fa3;
+
+  /* Cool tarnished pewter/silver UI accent (zero brown) */
+  --gold: #b6becb;
+  --gold-strong: #ccd2dc;
+  --gold-bg: rgba(182, 190, 203, 0.11);
+  --accent-ink: #0d0f14;
+
+  /* Exact PoE2 4-color item rarities (White / Blue / Yellow / Orange) */
+  --rarity-normal: #ebedf2;
+  --rarity-magic: #8888ff;
+  --rarity-rare: #f7e878;
+  --rarity-unique: #e2853d;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #69c98d;
+  --green-bg: rgba(105, 201, 141, 0.12);
+  --amber: #e2b85e;
+  --amber-bg: rgba(226, 184, 94, 0.13);
+  --orange: #e0985c;
+  --cyan: #8fc7e8;
+  --red: #e07676;
+  --red-bg: rgba(224, 118, 118, 0.13);
+
+  --badge-imp: #b8b0f0;
+  --badge-sanc: #dfadef;
+  --badge-frac: #e6cf8f;
+  --badge-des: #8fd4a6;
+  --badge-crft: #e3a7b6;
+  --badge-mut: #e3a8cc;
+  --badge-pseudo: #98d8be;
+  --badge-affix: #c4cbd9;
+  --missing-title: #f09595;
+  --missing-text: #c2c9d8;
+  --error-text: #f8baba;
+  --warn-text: #f2d58b;
+
+  --poe-magic-bg: linear-gradient(180deg, #1b1f39 0%, #101221 100%);
+  --poe-magic-edge: #535b9e;
+  --poe-rare-bg: linear-gradient(180deg, #242118 0%, #121318 100%);
+  --poe-rare-edge: #8a7c45;
+  --poe-unique-bg: linear-gradient(180deg, #2b1d14 0%, #14100d 100%);
+  --poe-unique-edge: #8a5630;
+  --poe-mod: #9aa6eb;
+  --filigree: #8b95a9;
+  --topbar-bg: linear-gradient(180deg, #151820 0%, #0d0f13 100%);
+  --btn-pri-bg: linear-gradient(180deg, #c6ccd6 0%, #a3abb8 100%);
+  --btn-pri-edge: #d0d5de;
+
+  --radius: 2px;
+  --radius-sm: 2px;
+  --font: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Alegreya SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-serif: "Alegreya", "Palatino Linotype", Georgia, serif;
+  --mono: "Cascadia Code", "Consolas", monospace;
+}
+
+/* --- Style 1: Obsidian + Filigree (Light — Cool Alabaster Stone, zero brown) --- */
+:root[data-style="poe2"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #e4e7ec;
+  --bg-backdrop:
+    radial-gradient(ellipse 960px 560px at 50% -6%, rgba(112, 126, 156, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 720px 460px at 88% 92%, rgba(92, 108, 138, 0.10) 0%, transparent 70%),
+    repeating-linear-gradient(135deg, rgba(24, 30, 44, 0.011) 0px, rgba(24, 30, 44, 0.011) 1px, transparent 1px, transparent 5px),
+    #e4e7ec;
+
+  --panel: #f5f6f8;
+  --panel-elev: #eaedf2;
+  --surface-sunken: #e7eaef;
+  --surface-header: #eef0f4;
+  --surface-hover: #dde1e8;
+  --surface-popover: #ffffff;
+  --surface-inset: #eaedf2;
+  --surface-subtle: rgba(24, 30, 44, 0.025);
+  --surface-row-hover: rgba(39, 45, 58, 0.055);
+  --surface-card-soft: rgba(234, 237, 242, 0.72);
+  --surface-track: #d5dae3;
+  --surface-badge: #e6e9ef;
+  --row-sep: rgba(48, 56, 72, 0.12);
+  --border: rgba(48, 56, 72, 0.20);
+  --border-strong: rgba(48, 56, 72, 0.36);
+
+  --comp-btn-radius: 2px;
+  --comp-icon-radius: 2px;
+  --comp-badge-radius: 2px;
+  --comp-seg-radius: 2px;
+  --comp-seg-item-radius: 1px;
+  --comp-input-radius: 2px;
+  --comp-chip-radius: 2px;
+  --comp-nav-radius: 2px;
+  --comp-sec-bg: #eaedf2;
+  --comp-sec-hover: #dde1e8;
+  --comp-sec-border: rgba(48, 56, 72, 0.22);
+  --comp-sec-border-hover: rgba(48, 56, 72, 0.38);
+
+  --switch-bg: #c6ccd8;
+  --switch-knob: #ffffff;
+  --switch-on-bg: #1e8246;
+  --switch-on-border: #146334;
+  --switch-on-knob: #ffffff;
+  --comp-switch-border: 1px solid var(--border-strong);
+  --comp-switch-w: 36px;
+  --comp-switch-h: 20px;
+  --comp-switch-knob: 14px;
+  --comp-switch-travel: 16px;
+  --comp-switch-sm-w: 32px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-knob: 12px;
+  --comp-switch-sm-travel: 14px;
+
+  --scroll-thumb: #bec5d2;
+  --scroll-thumb-hover: #98a2b4;
+  --backdrop: rgba(20, 25, 36, 0.48);
+  --shadow-lg: 0 18px 44px rgba(20, 25, 36, 0.20);
+  --shadow-pop: 0 12px 28px rgba(20, 25, 36, 0.16);
+
+  --text: #161920;
+  --text-dim: #3d4554;
+  --text-muted: #525b6d;
+
+  --gold: #2f3747;
+  --gold-strong: #161a23;
+  --gold-bg: rgba(47, 55, 71, 0.09);
+  --accent-ink: #f5f6f8;
+
+  /* Exact PoE2 4-color item rarities (WCAG AA tuned for light stone) */
+  --rarity-normal: #161920;
+  --rarity-magic: #3038b8;
+  --rarity-rare: #826200;
+  --rarity-unique: #a6490b;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #146334;
+  --green-bg: rgba(20, 99, 52, 0.10);
+  --amber: #824d09;
+  --amber-bg: rgba(130, 77, 9, 0.11);
+  --orange: #963b14;
+  --cyan: #0f5a78;
+  --red: #9f2020;
+  --red-bg: rgba(159, 32, 32, 0.09);
+
+  --badge-imp: #4e34a8;
+  --badge-sanc: #7c2488;
+  --badge-frac: #754a0e;
+  --badge-des: #146334;
+  --badge-crft: #961c42;
+  --badge-mut: #931c55;
+  --badge-pseudo: #0c6348;
+  --badge-affix: #334155;
+  --missing-title: #9f2020;
+  --missing-text: #3d4554;
+  --error-text: #851818;
+  --warn-text: #754107;
+
+  --poe-magic-bg: linear-gradient(180deg, #cfd5ec 0%, #e7eaf2 100%);
+  --poe-magic-edge: #5c65a8;
+  --poe-rare-bg: linear-gradient(180deg, #eae3cd 0%, #f3f1ea 100%);
+  --poe-rare-edge: #9d8b4e;
+  --poe-unique-bg: linear-gradient(180deg, #e8d6c8 0%, #f4ece6 100%);
+  --poe-unique-edge: #9d6338;
+  --poe-mod: #2e3b8e;
+  --filigree: #616b7f;
+  --topbar-bg: linear-gradient(180deg, #d8dde6 0%, #eaedf2 100%);
+  --btn-pri-bg: linear-gradient(180deg, #323947 0%, #1e232c 100%);
+  --btn-pri-edge: #151920;
+
+  --radius: 2px;
+  --radius-sm: 2px;
+  --font: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Alegreya SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-serif: "Alegreya", "Palatino Linotype", Georgia, serif;
+  --mono: "Cascadia Code", "Consolas", monospace;
+}
+
+/* --- Style 2: Glass (Dark) ---
+   Opaque content cards on a translucent window. Only window chrome is material. */
+:root[data-style="apple"][data-theme="dark"] {
+  color-scheme: dark;
+  --window-solid: #262628;
+  --window-studio:
+    radial-gradient(ellipse 1100px 620px at 12% -12%, rgba(96, 122, 168, 0.20) 0%, transparent 70%),
+    radial-gradient(ellipse 900px 620px at 100% 108%, rgba(118, 104, 156, 0.13) 0%, transparent 70%),
+    #1c1c1f;
+  --bg: #1f1f22;
+  --bg-backdrop: var(--window-tint);
+
+  --panel: #1e1e1f;
+  --panel-elev: #3a3a3e;
+  --surface-sunken: #1e1e1f;
+  --surface-header: #1e1e1f;
+  --surface-hover: #444449;
+  --surface-popover: rgba(44, 44, 48, 0.94);
+  --surface-inset: #29292b;
+  --surface-subtle: rgba(255, 255, 255, 0.035);
+  --surface-row-hover: rgba(255, 255, 255, 0.05);
+  --surface-card-soft: #303034;
+  --surface-track: rgba(255, 255, 255, 0.14);
+  --surface-badge: rgba(255, 255, 255, 0.08);
+  --row-sep: rgba(255, 255, 255, 0.075);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --content-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.22);
+
+  --comp-btn-radius: 999px;
+  --comp-icon-radius: 999px;
+  --comp-badge-radius: 6px;
+  --comp-seg-radius: 999px;
+  --comp-seg-item-radius: 999px;
+  --comp-input-radius: 8px;
+  --comp-chip-radius: 999px;
+  --comp-nav-radius: 10px;
+  --comp-sec-bg: #38383b;
+  --comp-sec-hover: #444448;
+  --comp-sec-border: rgba(255, 255, 255, 0.07);
+  --comp-sec-border-hover: rgba(255, 255, 255, 0.12);
+
+  --chrome-fill: rgba(255, 255, 255, 0.07);
+  --chrome-line: rgba(255, 255, 255, 0.10);
+  --seg-active-bg: #636367;
+  --seg-active-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.30);
+  --sel-bg: rgba(10, 132, 255, 0.22);
+  --accent: #409cff;
+  --focus-ring: rgba(64, 156, 255, 0.45);
+
+  --switch-bg: rgba(120, 120, 128, 0.42);
+  --switch-knob: #ffffff;
+  --switch-on-bg: #30d158;
+  --switch-on-border: transparent;
+  --switch-on-knob: #ffffff;
+  --comp-switch-border: 0;
+  --comp-switch-w: 44px;
+  --comp-switch-h: 22px;
+  --comp-switch-travel: 14px;
+  --comp-switch-sm-w: 38px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-travel: 12px;
+
+  --scroll-thumb: rgba(255, 255, 255, 0.20);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.34);
+  --backdrop: rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 0 0 0.5px rgba(0, 0, 0, 0.60), 0 24px 64px rgba(0, 0, 0, 0.52);
+  --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.55), 0 12px 32px rgba(0, 0, 0, 0.44);
+
+  --text: #f5f5f7;
+  --text-dim: #c3c3c9;
+  --text-muted: #a3a3ab;
+  --gold: #f5f5f7;
+  --gold-strong: #ffffff;
+  --gold-bg: rgba(10, 132, 255, 0.20);
+  --accent-ink: #ffffff;
+
+  --rarity-normal: #f5f5f7;
+  --rarity-magic: #a5a7ff;
+  --rarity-rare: #f2dc74;
+  --rarity-unique: #f3a066;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #4cd971;
+  --green-bg: rgba(48, 209, 88, 0.15);
+  --amber: #ffc53d;
+  --amber-bg: rgba(255, 197, 61, 0.14);
+  --orange: #ffb04d;
+  --cyan: #8cc8f5;
+  --red: #ff8078;
+  --red-bg: rgba(255, 105, 97, 0.15);
+
+  --badge-imp: #cbc3ff;
+  --badge-sanc: #eab6f5;
+  --badge-frac: #f3dc9c;
+  --badge-des: #92e3b2;
+  --badge-crft: #ffbccb;
+  --badge-mut: #f4bcda;
+  --badge-pseudo: #9ce6cb;
+  --badge-affix: #dcdde2;
+  --missing-title: #ff9d97;
+  --missing-text: #dcdce1;
+  --error-text: #ffcdca;
+  --warn-text: #ffe08a;
+
+  --btn-pri-bg: #0071e3;
+  --btn-pri-edge: transparent;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font);
+  --mono: "Cascadia Code", "Consolas", monospace;
+
+  /* macOS 27 materials */
+  --toolbar-tint: rgba(30, 30, 31, 0.86);
+  --glass-fill: rgba(255, 255, 255, 0.07);
+  --glass-line: rgba(255, 255, 255, 0.11);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 10px rgba(0, 0, 0, 0.18);
+  --tab-active-bg: rgba(255, 255, 255, 0.13);
+  --seg-track: #343437;
+  --group-bg: #29292b;
+  --field-bg: #2d2d30;
+  --check-bg: #4a4a4e;
+  --ctl-on-group: #3e3e42;
+  --side-sel: rgba(255, 255, 255, 0.12);
+  --list-sel: var(--btn-pri-bg);
+}
+
+/* --- Style 2: Glass (Light) --- */
+:root[data-style="apple"][data-theme="light"] {
+  color-scheme: light;
+  --window-solid: #ececee;
+  --window-studio:
+    radial-gradient(ellipse 1100px 620px at 12% -12%, rgba(150, 184, 236, 0.30) 0%, transparent 70%),
+    radial-gradient(ellipse 900px 620px at 100% 108%, rgba(190, 176, 226, 0.20) 0%, transparent 70%),
+    #ececef;
+  --bg: #ffffff;
+  --bg-backdrop: var(--window-tint);
+
+  --panel: #ffffff;
+  --panel-elev: #f0f0f3;
+  --surface-sunken: #ffffff;
+  --surface-header: #ffffff;
+  --surface-hover: #e4e4e8;
+  --surface-popover: rgba(255, 255, 255, 0.95);
+  --surface-inset: #f5f5f6;
+  --surface-subtle: rgba(0, 0, 0, 0.022);
+  --surface-row-hover: rgba(0, 0, 0, 0.035);
+  --surface-card-soft: #f7f7f9;
+  --surface-track: rgba(0, 0, 0, 0.10);
+  --surface-badge: rgba(0, 0, 0, 0.05);
+  --row-sep: rgba(0, 0, 0, 0.07);
+  --border: rgba(0, 0, 0, 0.10);
+  --border-strong: rgba(0, 0, 0, 0.19);
+  --content-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.05);
+
+  --comp-btn-radius: 999px;
+  --comp-icon-radius: 999px;
+  --comp-badge-radius: 6px;
+  --comp-seg-radius: 999px;
+  --comp-seg-item-radius: 999px;
+  --comp-input-radius: 8px;
+  --comp-chip-radius: 999px;
+  --comp-nav-radius: 10px;
+  --comp-sec-bg: #ececee;
+  --comp-sec-hover: #e0e0e3;
+  --comp-sec-border: rgba(0, 0, 0, 0.06);
+  --comp-sec-border-hover: rgba(0, 0, 0, 0.11);
+
+  --chrome-fill: rgba(0, 0, 0, 0.055);
+  --chrome-line: rgba(0, 0, 0, 0.09);
+  --seg-active-bg: #ffffff;
+  --seg-active-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.14);
+  --sel-bg: rgba(0, 113, 227, 0.13);
+  --accent: #0066cc;
+  --focus-ring: rgba(0, 113, 227, 0.32);
+
+  --switch-bg: rgba(120, 120, 128, 0.30);
+  --switch-knob: #ffffff;
+  --switch-on-bg: #34c759;
+  --switch-on-border: transparent;
+  --switch-on-knob: #ffffff;
+  --comp-switch-border: 0;
+  --comp-switch-w: 44px;
+  --comp-switch-h: 22px;
+  --comp-switch-travel: 14px;
+  --comp-switch-sm-w: 38px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-travel: 12px;
+
+  --scroll-thumb: rgba(0, 0, 0, 0.20);
+  --scroll-thumb-hover: rgba(0, 0, 0, 0.34);
+  --backdrop: rgba(20, 20, 26, 0.26);
+  --shadow-lg: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 24px 60px rgba(0, 0, 0, 0.22);
+  --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.10), 0 12px 32px rgba(0, 0, 0, 0.16);
+
+  --text: #1d1d1f;
+  --text-dim: #48484d;
+  --text-muted: #5f5f66;
+  --gold: #1d1d1f;
+  --gold-strong: #000000;
+  --gold-bg: rgba(0, 113, 227, 0.10);
+  --accent-ink: #ffffff;
+
+  --rarity-normal: #1d1d1f;
+  --rarity-magic: #3a41bd;
+  --rarity-rare: #725400;
+  --rarity-unique: #9c4207;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #146e38;
+  --green-bg: rgba(52, 199, 89, 0.14);
+  --amber: #854d00;
+  --amber-bg: rgba(255, 179, 0, 0.15);
+  --orange: #9f3e0e;
+  --cyan: #0b5f8a;
+  --red: #b51d2a;
+  --red-bg: rgba(255, 59, 48, 0.10);
+
+  --badge-imp: #542db5;
+  --badge-sanc: #84259c;
+  --badge-frac: #7d4c08;
+  --badge-des: #146e38;
+  --badge-crft: #9e1840;
+  --badge-mut: #9d174d;
+  --badge-pseudo: #0c6348;
+  --badge-affix: #363942;
+  --missing-title: #a81c2b;
+  --missing-text: #46464c;
+  --error-text: #8c1622;
+  --warn-text: #7a4406;
+
+  --btn-pri-bg: #0071e3;
+  --btn-pri-edge: transparent;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font);
+  --mono: "Cascadia Code", "Consolas", monospace;
+
+  /* macOS 27 materials */
+  --toolbar-tint: rgba(255, 255, 255, 0.88);
+  --glass-fill: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(0, 0, 0, 0.10);
+  --glass-shadow: inset 0 -5px 9px rgba(0, 0, 0, 0.022), 0 2px 10px rgba(0, 0, 0, 0.06);
+  --tab-active-bg: rgba(0, 0, 0, 0.07);
+  --seg-track: #e6e6e8;
+  --group-bg: #f5f5f6;
+  --field-bg: #ffffff;
+  --check-bg: #cfcfd4;
+  --ctl-on-group: rgba(0, 0, 0, 0.085);
+  --side-sel: rgba(0, 0, 0, 0.09);
+  --list-sel: var(--btn-pri-bg);
+}
+
+/* --- Style 3: Quiet (Glass geometry, monochrome accent, solid window) --- */
+:root[data-style="clean"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #19191b;
+  --bg-backdrop: #242426;
+
+  --panel: #1c1c1e;
+  --panel-elev: #2a2a2d;
+  --surface-sunken: #1c1c1e;
+  --surface-header: #1c1c1e;
+  --surface-hover: #313135;
+  --surface-popover: rgba(36, 36, 40, 0.90);
+  --surface-inset: #242427;
+  --surface-subtle: rgba(255, 255, 255, 0.032);
+  --surface-row-hover: rgba(255, 255, 255, 0.05);
+  --surface-card-soft: #212124;
+  --surface-track: rgba(255, 255, 255, 0.13);
+  --surface-badge: rgba(255, 255, 255, 0.08);
+  --row-sep: rgba(255, 255, 255, 0.075);
+  --border: rgba(255, 255, 255, 0.095);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --content-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
+
+  --comp-btn-radius: 999px;
+  --comp-icon-radius: 999px;
+  --comp-badge-radius: 6px;
+  --comp-seg-radius: 999px;
+  --comp-seg-item-radius: 999px;
+  --comp-input-radius: 8px;
+  --comp-chip-radius: 999px;
+  --comp-nav-radius: 10px;
+  --comp-sec-bg: #343437;
+  --comp-sec-hover: #404044;
+  --comp-sec-border: rgba(255, 255, 255, 0.10);
+  --comp-sec-border-hover: rgba(255, 255, 255, 0.20);
+
+  --window-solid: #242426;
+  --chrome-fill: rgba(255, 255, 255, 0.06);
+  --chrome-line: rgba(255, 255, 255, 0.08);
+  --seg-active-bg: #5c5c61;
+  --seg-active-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --sel-bg: rgba(255, 255, 255, 0.10);
+  --accent: #f0f0f3;
+  --focus-ring: rgba(255, 255, 255, 0.28);
+
+  --switch-bg: rgba(120, 120, 128, 0.36);
+  --switch-knob: #ffffff;
+  --switch-on-bg: #30d158;
+  --switch-on-border: transparent;
+  --switch-on-knob: #ffffff;
+  --comp-switch-border: 0;
+  --comp-switch-w: 44px;
+  --comp-switch-h: 22px;
+  --comp-switch-travel: 14px;
+  --comp-switch-sm-w: 38px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-travel: 12px;
+
+  --scroll-thumb: rgba(255, 255, 255, 0.17);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.30);
+  --backdrop: rgba(0, 0, 0, 0.54);
+  --shadow-lg:
+    0 0 0 0.5px rgba(0, 0, 0, 0.60),
+    0 24px 60px rgba(0, 0, 0, 0.56);
+  --shadow-pop:
+    0 0 0 0.5px rgba(0, 0, 0, 0.54),
+    0 14px 36px rgba(0, 0, 0, 0.48);
+
+  --text: #f0f0f3;
+  --text-dim: rgba(235, 235, 245, 0.76);
+  --text-muted: rgba(235, 235, 245, 0.58);
+
+  --gold: #f0f0f3;
+  --gold-strong: #ffffff;
+  --gold-bg: rgba(255, 255, 255, 0.11);
+  --accent-ink: #111113;
+
+  /* Authentic PoE2 4-color item rarities (WCAG AA >= 4.5:1 even on selected dark glass) */
+  --rarity-normal: #f0f0f3;
+  --rarity-magic: #9c9eff;
+  --rarity-rare: #f7e878;
+  --rarity-unique: #f09752;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #6ad395;
+  --green-bg: rgba(106, 211, 149, 0.13);
+  --amber: #d8c28a;
+  --amber-bg: rgba(216, 194, 138, 0.13);
+  --orange: #d8d8de;
+  --cyan: #b8ccd9;
+  --red: #e59090;
+  --red-bg: rgba(229, 144, 144, 0.13);
+
+  /* Neutral slate badge scale (zero rainbow soup) */
+  --badge-imp: #d6d8df;
+  --badge-sanc: #d6d8df;
+  --badge-frac: #d6d8df;
+  --badge-des: #d6d8df;
+  --badge-crft: #d6d8df;
+  --badge-mut: #d6d8df;
+  --badge-pseudo: #d6d8df;
+  --badge-affix: #d6d8df;
+  --missing-title: #e8a0a0;
+  --missing-text: #c8cbd2;
+  --error-text: #f2c4c4;
+  --warn-text: #e2d1a8;
+
+  --btn-pri-bg: #f0f0f3;
+  --btn-pri-edge: transparent;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font);
+  --mono: "Cascadia Code", "Consolas", monospace;
+
+  /* macOS 27 materials */
+  --toolbar-tint: #1c1c1e;
+  --glass-fill: rgba(255, 255, 255, 0.06);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass-shadow: none;
+  --tab-active-bg: rgba(255, 255, 255, 0.13);
+  --seg-track: #303033;
+  --group-bg: #262628;
+  --field-bg: #2a2a2d;
+  --check-bg: #48484c;
+  --ctl-on-group: #3b3b3f;
+  --side-sel: rgba(255, 255, 255, 0.11);
+  --list-sel: #3a3a3e;
+}
+
+:root[data-style="clean"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-backdrop: #ececef;
+
+  --panel: #ffffff;
+  --panel-elev: #f5f5f7;
+  --surface-sunken: #ffffff;
+  --surface-header: #ffffff;
+  --surface-hover: #e7e7ec;
+  --surface-popover: rgba(252, 252, 254, 0.92);
+  --surface-inset: #f0f0f5;
+  --surface-subtle: rgba(0, 0, 0, 0.024);
+  --surface-row-hover: rgba(0, 0, 0, 0.034);
+  --surface-card-soft: #f7f7fa;
+  --surface-track: rgba(0, 0, 0, 0.10);
+  --surface-badge: rgba(0, 0, 0, 0.05);
+  --row-sep: rgba(0, 0, 0, 0.068);
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --content-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  --comp-btn-radius: 999px;
+  --comp-icon-radius: 999px;
+  --comp-badge-radius: 6px;
+  --comp-seg-radius: 999px;
+  --comp-seg-item-radius: 999px;
+  --comp-input-radius: 8px;
+  --comp-chip-radius: 999px;
+  --comp-nav-radius: 10px;
+  --comp-sec-bg: #ececee;
+  --comp-sec-hover: #e0e0e3;
+  --comp-sec-border: rgba(0, 0, 0, 0.085);
+  --comp-sec-border-hover: rgba(0, 0, 0, 0.17);
+
+  --window-solid: #ececef;
+  --chrome-fill: rgba(0, 0, 0, 0.05);
+  --chrome-line: rgba(0, 0, 0, 0.085);
+  --seg-active-bg: #ffffff;
+  --seg-active-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --sel-bg: rgba(0, 0, 0, 0.07);
+  --accent: #1d1d1f;
+  --focus-ring: rgba(0, 0, 0, 0.20);
+
+  --switch-bg: rgba(120, 120, 128, 0.28);
+  --switch-knob: #ffffff;
+  --switch-on-bg: #34c759;
+  --switch-on-border: transparent;
+  --switch-on-knob: #ffffff;
+  --comp-switch-border: 0;
+  --comp-switch-w: 44px;
+  --comp-switch-h: 22px;
+  --comp-switch-travel: 14px;
+  --comp-switch-sm-w: 38px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-travel: 12px;
+
+  --scroll-thumb: rgba(0, 0, 0, 0.17);
+  --scroll-thumb-hover: rgba(0, 0, 0, 0.28);
+  --backdrop: rgba(24, 24, 30, 0.24);
+  --shadow-lg:
+    0 0 0 0.5px rgba(0, 0, 0, 0.095),
+    0 22px 54px rgba(0, 0, 0, 0.17);
+  --shadow-pop:
+    0 0 0 0.5px rgba(0, 0, 0, 0.09),
+    0 12px 32px rgba(0, 0, 0, 0.14);
+
+  --text: #1d1d1f;
+  --text-dim: #494950;
+  --text-muted: #5d5d65;
+
+  --gold: #1d1d1f;
+  --gold-strong: #000000;
+  --gold-bg: rgba(0, 0, 0, 0.065);
+  --accent-ink: #ffffff;
+
+  /* Authentic PoE2 4-color item rarities (WCAG AA >= 4.5:1 even on selected light glass) */
+  --rarity-normal: #1d1d1f;
+  --rarity-magic: #3038b8;
+  --rarity-rare: #725400;
+  --rarity-unique: #984006;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #1e6642;
+  --green-bg: rgba(30, 102, 66, 0.09);
+  --amber: #6f5522;
+  --amber-bg: rgba(111, 85, 34, 0.09);
+  --orange: #3a3a42;
+  --cyan: #2f5468;
+  --red: #992930;
+  --red-bg: rgba(153, 41, 48, 0.09);
+
+  /* Neutral slate badge scale (zero rainbow soup) */
+  --badge-imp: #3b3d45;
+  --badge-sanc: #3b3d45;
+  --badge-frac: #3b3d45;
+  --badge-des: #3b3d45;
+  --badge-crft: #3b3d45;
+  --badge-mut: #3b3d45;
+  --badge-pseudo: #3b3d45;
+  --badge-affix: #3b3d45;
+  --missing-title: #91242b;
+  --missing-text: #494950;
+  --error-text: #7d1e24;
+  --warn-text: #61491a;
+
+  --btn-pri-bg: #1d1d1f;
+  --btn-pri-edge: transparent;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font);
+  --mono: "Cascadia Code", "Consolas", monospace;
+
+  /* macOS 27 materials */
+  --toolbar-tint: #ffffff;
+  --glass-fill: #ffffff;
+  --glass-line: rgba(0, 0, 0, 0.10);
+  --glass-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  --tab-active-bg: rgba(0, 0, 0, 0.07);
+  --seg-track: #e6e6e8;
+  --group-bg: #f5f5f6;
+  --field-bg: #ffffff;
+  --check-bg: #cfcfd4;
+  --ctl-on-group: rgba(0, 0, 0, 0.085);
+  --side-sel: rgba(0, 0, 0, 0.08);
+  --list-sel: #e4e4e8;
+}
+
+/* =========================================================================
+   2. GLOBAL INVARIANTS, RARITY COLORS & PRICE CHECK NUMBER ALIGNMENT
+   ========================================================================= */
+
+html, body {
+  background: var(--bg-backdrop);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+body.overlay-body {
+  background: transparent !important;
+  padding: 0;
+}
+.overlay-shell {
+  height: 100%;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* Consistent crisp SVG icon utility */
+.ui-svg {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+.ui-svg-sm { width: 12px; height: 12px; }
+
+/* Authentic 4-color PoE2 item rarities across ALL themes (Normal / Magic / Rare / Unique) */
+.rarity-normal { color: var(--rarity-normal); }
+.rarity-magic { color: var(--rarity-magic); }
+.rarity-rare { color: var(--rarity-rare); }
+.rarity-unique { color: var(--rarity-unique); }
+.pc-item-header.rarity-normal { border-top-color: var(--rarity-normal); }
+.pc-item-header.rarity-magic { border-top-color: var(--rarity-magic); }
+.pc-item-header.rarity-rare { border-top-color: var(--rarity-rare); }
+.pc-item-header.rarity-unique { border-top-color: var(--rarity-unique); }
+
+/* Unified tabular numeral font across ALL Price Check numbers (zero font clash) */
+.pc-est-price,
+.pc-est-sec,
+.pc-scout-pill,
+.pc-bar-lbl,
+.pc-meta-pill input.pc-meta-num,
+.pc-active-count,
+.pc-roll-meter,
+.pc-num-input,
+.pc-results-meta,
+.pc-price-cell,
+.pc-hist-val,
+.pc-quick-btns .btn {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fix hardcoded gold border on active pills in style.css */
+.pill.is-on,
+:root[data-theme="light"] .pill.is-on {
+  background: var(--gold-bg);
+  border-color: color-mix(in srgb, var(--gold) 36%, transparent);
+  color: var(--gold-strong);
+}
+.pill.is-on .pill-dot,
+.dot-connected {
+  box-shadow: none;
+}
+
+.pc-quick-btns .pc-btn-search,
+.pc-btn-pin.is-pinned {
+  box-shadow: none;
+}
+
+/* De-box Market Inspector 2x2 stat grid */
+.minsp-stats {
+  gap: 10px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--row-sep);
+}
+.minsp-stat-box {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 0;
+}
+.minsp-stat-val {
+  font-size: 16px;
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Market table alignment */
+.market-table th {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.market-table tbody tr.selected {
+  background: var(--gold-bg);
+}
+.market-table th.mcol-price { width: 140px; }
+.market-table th.mcol-trend { width: 155px; }
+.market-table th.mcol-qty { width: 92px; text-align: right; }
+.market-table td.mcol-qty { text-align: right; }
+.market-table th.mcol-act { width: 92px; }
+
+/* Histogram label breathing room */
+.pc-histogram {
+  gap: 9px;
+}
+.pc-bar-col {
+  min-width: 38px;
+}
+.pc-bar-fill,
+:root[data-theme="light"] .pc-bar-fill {
+  background: var(--gold);
+  border-radius: 2px 2px 0 0;
+}
+.pc-bar-lbl {
+  font-size: 11px;
+  letter-spacing: -0.01em;
+}
+
+/* Quiet Settings: flatten nested box-in-a-box chrome */
+.settings-section {
+  max-width: 780px;
+}
+.settings-card {
+  gap: 14px;
+  padding: 18px 20px;
+}
+.hotkey-row-card {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--row-sep);
+  border-radius: 0;
+  padding: 10px 0;
+}
+.hotkey-row-card:not(:has(+ .hotkey-row-card)) {
+  border-bottom: none;
+}
+.settings-live-box {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--row-sep);
+  border-radius: 0;
+  padding: 12px 0 2px;
+  margin-top: 6px;
+}
+.callout-note {
+  background: var(--surface-subtle);
+  border: none;
+  border-left: 2px solid var(--border-strong);
+  border-radius: 0;
+  padding: 8px 12px;
+}
+.instant-badge,
+:root[data-theme="light"] .instant-badge {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--green);
+  font-size: 11.5px;
+}
+.settings-card .settings-subhead {
+  padding-top: 12px;
+  margin-top: 4px;
+}
+
+/* Calm Price Check hover comparison card */
+.pc-cmp-mod {
+  border-left: none;
+  border-radius: var(--radius-sm);
+  padding: 6px 9px 5px;
+  align-items: center;
+}
+.pc-cmp-mod-text { line-height: 1.3; }
+.pc-cmp-delta { line-height: 1.2; }
+.pc-cmp-mod.higher { background: var(--green-bg); }
+.pc-cmp-mod.lower { background: var(--red-bg); }
+.pc-cmp-mod.equal { background: var(--surface-subtle); }
+.pc-cmp-mod.extra { background: transparent; color: var(--text-dim); }
+.pc-cmp-mod.rolled { background: var(--surface-subtle); }
+.pc-cmp-missing {
+  border: 1px solid color-mix(in srgb, var(--red) 28%, transparent);
+}
+
+/* Scout pill clean inline fit in both full view and narrow overlay */
+.pc-header-top {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.pc-scout-pill,
+:root[data-theme="light"] .pc-scout-pill {
+  background: var(--surface-subtle);
+  border: 1px solid var(--row-sep);
+  color: var(--text-dim);
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+.searches-panel {
+  height: 300px;
+}
+
+/* Hooks used only by the grouped-form layout in section 4 */
+.settings-group { display: contents; }
+
+/* Clean Rates Bar */
+.rates-tag {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+
+/* =========================================================================
+   3. STYLE 1: OBSIDIAN PoE2 + FILIGREE OVERRIDES
+   ========================================================================= */
+
+/* Engraved wrought-iron corner brackets */
+:root[data-style="poe2"] .panel,
+:root[data-style="poe2"] .pc-main-card,
+:root[data-style="poe2"] .pc-compare-pane,
+:root[data-style="poe2"] .settings-nav,
+:root[data-style="poe2"] .modal {
+  border-radius: 0;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(0, 0, 0, 0.32);
+  background-image:
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree)),
+    linear-gradient(var(--filigree), var(--filigree));
+  background-repeat: no-repeat;
+  background-size:
+    14px 1px, 1px 14px,
+    14px 1px, 1px 14px,
+    14px 1px, 1px 14px,
+    14px 1px, 1px 14px;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+}
+:root[data-style="poe2"][data-theme="light"] .panel,
+:root[data-style="poe2"][data-theme="light"] .pc-main-card,
+:root[data-style="poe2"][data-theme="light"] .pc-compare-pane,
+:root[data-style="poe2"][data-theme="light"] .settings-nav,
+:root[data-style="poe2"][data-theme="light"] .modal {
+  box-shadow: 0 4px 14px rgba(24, 30, 44, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+/* Carved topbar with double rule and diamond active-tab sigil */
+:root[data-style="poe2"] .topbar {
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 0 16px;
+  height: 46px;
+  position: relative;
+}
+:root[data-style="poe2"] .topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--filigree) 18%, var(--border) 50%, var(--filigree) 82%, transparent 100%);
+  opacity: 0.65;
+  pointer-events: none;
+}
+:root[data-style="poe2"] .brand-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--gold-strong);
+}
+:root[data-style="poe2"] .tabs {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 2px;
+  height: 46px;
+  align-items: stretch;
+  margin-left: 10px;
+}
+:root[data-style="poe2"] .tab {
+  position: relative;
+  border-radius: 0;
+  padding: 0 14px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+:root[data-style="poe2"] .tab.active {
+  background: linear-gradient(180deg, rgba(182, 191, 207, 0.02) 0%, rgba(182, 191, 207, 0.12) 100%);
+  color: var(--gold-strong);
+  box-shadow: none;
+}
+:root[data-style="poe2"] .tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--gold-strong) 25%, var(--gold-strong) 75%, transparent 100%);
+}
+:root[data-style="poe2"] .tab.active::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 6px;
+  height: 6px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--gold-strong);
+  border: 1px solid var(--bg);
+  z-index: 2;
+}
+
+:root[data-style="poe2"] .panel-title,
+:root[data-style="poe2"] .card-title,
+:root[data-style="poe2"] .settings-nav-label,
+:root[data-style="poe2"] .settings-subhead,
+:root[data-style="poe2"] .shortcut-group-title,
+:root[data-style="poe2"] .modal-header h3,
+:root[data-style="poe2"] .rates-tag,
+:root[data-style="poe2"] .searches-table th,
+:root[data-style="poe2"] .pc-results-table th,
+:root[data-style="poe2"] .pc-mod-group-hdr,
+:root[data-style="poe2"] .pc-cmp-group-hdr,
+:root[data-style="poe2"] .pc-cmp-missing-title,
+:root[data-style="poe2"] .minsp-stat-lbl,
+:root[data-style="poe2"] .log-drawer-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+/* Display font for PoE2 action buttons outside dense numeric toolbars */
+:root[data-style="poe2"] .btn:not(.btn-icon) {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+:root[data-style="poe2"] .pc-quick-btns .btn {
+  font-family: var(--font);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-style="poe2"] .pc-mini-btn,
+:root[data-style="poe2"] input[type="text"],
+:root[data-style="poe2"] input[type="password"],
+:root[data-style="poe2"] input[type="number"],
+:root[data-style="poe2"] textarea,
+:root[data-style="poe2"] select {
+  border-radius: 2px;
+}
+:root[data-style="poe2"] .subtab,
+:root[data-style="poe2"] .pc-seg-btn,
+:root[data-style="poe2"] .pc-mode-tab,
+:root[data-style="poe2"] .theme-seg-btn,
+:root[data-style="poe2"] .style-seg-btn {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+:root[data-style="poe2"] .pc-chip,
+:root[data-style="poe2"] .pc-meta-pill,
+:root[data-style="poe2"] .pill,
+:root[data-style="poe2"] .cat-pill,
+:root[data-style="poe2"] .status-chip,
+:root[data-style="poe2"] .pc-btn-pin {
+  border-radius: 2px;
+}
+
+/* Authentic PoE2 rarity item header plaques */
+:root[data-style="poe2"] .pc-item-header {
+  background: var(--poe-rare-bg);
+  border-top: none;
+  border-bottom: 1px solid var(--poe-rare-edge);
+  text-align: center;
+  padding: 11px 16px 9px;
+}
+:root[data-style="poe2"] .pc-item-header.rarity-magic {
+  background: var(--poe-magic-bg);
+  border-bottom-color: var(--poe-magic-edge);
+}
+:root[data-style="poe2"] .pc-item-header.rarity-unique {
+  background: var(--poe-unique-bg);
+  border-bottom-color: var(--poe-unique-edge);
+}
+:root[data-style="poe2"] .pc-item-header.rarity-normal {
+  background: linear-gradient(180deg, #1b1e25 0%, #101216 100%);
+  border-bottom-color: var(--border-strong);
+}
+:root[data-style="poe2"][data-theme="light"] .pc-item-header.rarity-normal {
+  background: linear-gradient(180deg, #dfe3ea 0%, #f1f2f5 100%);
+  border-bottom-color: var(--border-strong);
+}
+:root[data-style="poe2"] .pc-header-top {
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+:root[data-style="poe2"] .pc-header-top > div:first-child {
+  width: 100%;
+  text-align: center;
+}
+:root[data-style="poe2"] .pc-header-controls {
+  justify-content: center;
+}
+:root[data-style="poe2"] .pc-item-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+:root[data-style="poe2"] .pc-item-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+:root[data-style="poe2"] .pc-badges-row {
+  justify-content: center;
+}
+/* Keep Price Check valuation numbers in clean tabular UI font (matching all other numbers on screen) */
+:root[data-style="poe2"] .pc-est-price {
+  font-family: var(--font);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-style="poe2"] .pc-cmp-header {
+  background: var(--poe-rare-bg);
+  border-bottom: 1px solid var(--poe-rare-edge);
+  text-align: center;
+}
+:root[data-style="poe2"] .pc-cmp-header:has(.rarity-magic) {
+  background: var(--poe-magic-bg);
+  border-bottom-color: var(--poe-magic-edge);
+}
+:root[data-style="poe2"] .pc-cmp-header:has(.rarity-unique) {
+  background: var(--poe-unique-bg);
+  border-bottom-color: var(--poe-unique-edge);
+}
+:root[data-style="poe2"] .pc-cmp-name,
+:root[data-style="poe2"] .insp-name,
+:root[data-style="poe2"] .m-item-name,
+:root[data-style="poe2"] .feed-item-name,
+:root[data-style="poe2"] .pc-hist-name {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+:root[data-style="poe2"] .pc-cmp-sub {
+  justify-content: center;
+}
+
+/* Keep overlay header compact across ALL styles (left title + right controls) */
+.pc-workbench.overlay-mode .pc-header-top {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.pc-workbench.overlay-mode .pc-header-top > div:first-child {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.pc-workbench.overlay-mode .pc-header-controls {
+  flex-shrink: 0;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+:root[data-style="poe2"] .overlay-shell .pc-main-card,
+:root[data-style="poe2"] .overlay-shell .pc-compare-pane {
+  box-shadow: none;
+}
+:root[data-style="poe2"] .pc-workbench.overlay-mode .pc-item-header {
+  text-align: left;
+  padding: 10px 14px 9px;
+}
+:root[data-style="poe2"] .pc-workbench.overlay-mode .pc-badges-row {
+  justify-content: flex-start;
+}
+
+/* Diamond passive-tree checkboxes in PoE2 style */
+:root[data-style="poe2"] input[type="checkbox"]:not(.switch-input) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-inset);
+  transform: rotate(45deg);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0 5px 0 4px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+:root[data-style="poe2"] input[type="checkbox"]:not(.switch-input):checked {
+  background: var(--gold-strong);
+  border-color: var(--gold-strong);
+  box-shadow: inset 0 0 0 2px var(--panel);
+}
+
+/* Tapered diamond sigil separators between mod groups */
+:root[data-style="poe2"] .pc-mod-row {
+  padding-left: 10px;
+}
+:root[data-style="poe2"] .pc-mod-group + .pc-mod-group,
+:root[data-style="poe2"] .pc-cmp-group + .pc-cmp-group {
+  border-top: none;
+  padding-top: 14px;
+  position: relative;
+}
+:root[data-style="poe2"] .pc-mod-group + .pc-mod-group::before,
+:root[data-style="poe2"] .pc-cmp-group + .pc-cmp-group::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--filigree) 44%, transparent 48%, transparent 52%, var(--filigree) 56%, transparent 100%);
+  opacity: 0.65;
+}
+:root[data-style="poe2"] .pc-mod-group + .pc-mod-group::after,
+:root[data-style="poe2"] .pc-cmp-group + .pc-cmp-group::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 1px solid var(--filigree);
+  background: var(--panel);
+}
+
+/* PoE2 Vaal Heart splash — cool obsidian + pewter frame */
+:root[data-style="poe2"] .vaal-splash {
+  background-color: #090a0d;
+  background-image:
+    radial-gradient(ellipse 52% 44% at 50% 44%, rgba(120, 134, 168, 0.14) 0%, rgba(110, 24, 30, 0.10) 40%, #090a0d 80%);
+}
+:root[data-style="poe2"][data-theme="light"] .vaal-splash {
+  background-color: #e4e7ec;
+  background-image:
+    radial-gradient(ellipse 52% 44% at 50% 44%, rgba(112, 126, 156, 0.16) 0%, rgba(160, 42, 42, 0.06) 42%, #e4e7ec 80%);
+}
+:root[data-style="poe2"] .vaal-splash::before {
+  border-color: rgba(162, 173, 194, 0.22);
+}
+:root[data-style="poe2"] .vaal-splash::after {
+  border-color: rgba(162, 173, 194, 0.10);
+}
+:root[data-style="poe2"] .vaal-aura {
+  opacity: 0.42;
+}
+:root[data-style="poe2"] .vaal-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--gold-strong);
+  filter: none;
+}
+:root[data-style="poe2"] .vaal-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* =========================================================================
+   4. APPLE GLASS + QUIET GLASS (shared layout, modelled on macOS 27)
+      - Edge-to-edge panes divided by hairlines. No floating cards.
+      - Window material shows in the sidebars and, more faintly, the toolbar.
+        Content is always opaque.
+      - Toolbar controls sit in 36px glass capsules; controls inside content are
+        flat grey capsules; the default action is filled with the accent.
+      - Settings are grouped forms: title above, label left, control right.
+      - --side-w is the active view's sidebar width. The toolbar and status bar
+        read it so the sidebar runs the full height of the window.
+   ========================================================================= */
+:is(:root[data-style="apple"], :root[data-style="clean"]) {
+  .app { --side-w: 0px; --rates-h: 34px; isolation: isolate; }
+  .app:has(#view-pricecheck.active) { --side-w: 280px; }
+  .app:has(#view-settings.active) { --side-w: 236px; }
+  @container win (max-width: 1150px) {
+    .app:has(#view-pricecheck.active) { --side-w: 236px; }
+  }
+  /* Beside the sidebar both rate groups no longer fit on one line */
+  @container win (max-width: 940px) {
+    .app:has(#view-pricecheck.active) { --rates-h: 56px; }
+    .app:has(#view-pricecheck.active) .rates-bar { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; }
+    .app:has(#view-pricecheck.active) .rates-right { width: 100%; }
+    .app:has(#view-pricecheck.active) .btn-rates-refresh { height: 22px; min-height: 22px; }
+  }
+
+  /* Large text in a small window: the toolbar stops sharing a row with the sidebar */
+  @container win (max-width: 760px) {
+    .app { --rates-h: 56px; }
+    .app .topbar { background: var(--toolbar-tint) !important; border-bottom: 1px solid var(--chrome-line) !important; }
+    .app .settings-group .field { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+    .app .settings-group .mono-box { text-align: left; }
+  }
+
+  /* --- Toolbar, rates strip, status bar --- */
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    height: 52px;
+    padding: 0 12px 0 16px;
+    border-bottom: none;
+    background: linear-gradient(90deg, transparent calc(var(--side-w) - 1px), var(--chrome-line) calc(var(--side-w) - 1px), var(--chrome-line) var(--side-w), var(--toolbar-tint) var(--side-w));
+  }
+  .app:not(:has(.view.active .settings-shell, #view-pricecheck.active)) .topbar { background: var(--toolbar-tint); }
+  .topbar-left { display: contents; }
+  .brand { margin-right: 0; }
+  .brand-title { color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .tabs,
+  .topbar-right {
+    box-sizing: border-box;
+    height: 36px;
+    padding: 3px;
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+  }
+  .topbar-right { grid-column: 3; justify-self: end; gap: 0; }
+  .tab { border-radius: 999px; padding-inline: 15px; font-size: 13px; font-weight: 500; color: var(--text); }
+  .tab:not(.active) { color: var(--text-dim); }
+  .tab:hover:not(.active) { background: transparent; color: var(--text); }
+  .tab.active { background: var(--tab-sel); box-shadow: none; color: var(--tab-sel-text); font-weight: 600; }
+  .btn-topbar-icon,
+  .btn-rates-refresh { border-color: transparent; border-radius: 999px; background: transparent; color: var(--text); }
+  .btn-topbar-icon { width: 34px; }
+  .btn-topbar-icon:hover,
+  .btn-rates-refresh:hover { background: var(--tab-active-bg); }
+
+  .rates-bar {
+    box-sizing: border-box;
+    height: var(--rates-h);
+    min-height: var(--rates-h);
+    margin-left: var(--side-w);
+    padding: 0 12px 0 16px;
+    border-top: none;
+    border-bottom: 1px solid var(--chrome-line);
+    background: var(--toolbar-tint);
+  }
+  .rates-right { border-left: none; padding-left: 0; }
+  .rate-pair,
+  .rate-pair-sub { font-family: var(--font); font-size: 12px; }
+  .statusbar {
+    min-height: 36px;
+    padding: 0 12px 0 calc(var(--side-w) + 16px);
+    border-top: 1px solid var(--chrome-line);
+    background: var(--panel);
+  }
+  .auth-banner {
+    margin: 10px 16px 10px calc(var(--side-w) + 16px);
+    padding: 8px 8px 8px 16px;
+    border: none;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--red) 13%, var(--panel));
+    color: var(--red);
+    position: relative;
+  }
+  .auth-banner::before { content: ""; position: absolute; inset: -10px -16px; z-index: -1; background: var(--panel); }
+
+  /* --- Panes --- */
+  .view { padding: 0; }
+  .view:not(#view-pricecheck, #view-settings) { background: var(--panel); }
+  .panel,
+  .pc-main-card,
+  .pc-compare-pane {
+    border: none;
+    border-radius: 0;
+    background: var(--panel);
+    box-shadow: none;
+  }
+  .panel-header { height: 46px; padding: 0 16px; }
+  .panel-header,
+  .pc-toolbar,
+  .pc-val-strip,
+  .pc-results-head,
+  .pc-load-more-row td,
+  .insp-actions,
+  .pc-resizer-h { background: transparent; }
+  .pc-item-header,
+  .pc-cmp-header { border-top: none; background: transparent; }
+  .pc-item-header,
+  .pc-val-strip,
+  .pc-toolbar,
+  .pc-results-head,
+  .pc-filters-section { padding-inline: 16px; }
+  .pc-quick-btns .pc-btn-search { margin-left: 0; }
+
+  .resizer-h,
+  .pc-resizer-h {
+    box-sizing: border-box;
+    height: 11px;
+    flex: 0 0 11px;
+    border-top: 1px solid var(--chrome-line);
+    border-bottom: none;
+  }
+  .bottom-split { gap: 0; }
+  .inspector-panel,
+  .market-inspector-panel,
+  .pc-compare-pane { border-left: 1px solid var(--chrome-line); }
+  .insp-scroll { padding: 14px 16px; }
+  .insp-actions { padding: 10px 16px; }
+
+  /* Lists: inset rounded selection, hairlines that stop short of the edges */
+  .feed-list { padding: 6px 8px; }
+  .feed-row {
+    border-bottom: none;
+    border-radius: 10px;
+    padding-inline: 10px;
+    background: linear-gradient(var(--row-sep), var(--row-sep)) bottom / calc(100% - 20px) 1px no-repeat;
+  }
+  .feed-row:hover { background: var(--surface-row-hover); }
+
+  /* Price Check: glass sidebar | item | compare */
+  .pc-layout { grid-template-columns: var(--side-w) minmax(0, 1fr); gap: 0; overflow: visible; }
+  .pc-sidebar { gap: 0; border-right: 1px solid var(--chrome-line); }
+  .pc-sidebar .panel { background: transparent; }
+  .app:has(#auth-banner.hidden) .pc-sidebar { margin-top: calc(-1 * var(--rates-h)); }
+  .pc-paste-card { padding: 6px 12px 12px; }
+  .pc-history-panel .panel-header { height: 38px; border-bottom: none; }
+  .pc-history-list { padding: 0 8px 8px; gap: 2px; }
+  .pc-paste-box { border-radius: 10px; background: var(--field-bg); }
+  .pc-results-table :is(th, td):first-child { padding-left: 16px; }
+  .pc-results-table :is(th, td):last-child { padding-right: 16px; }
+  .pc-workbench.has-hover-card,
+  .pc-workbench.overlay-mode.has-hover-card { gap: 0; }
+
+  /* Market */
+  .market-topbar { margin: 0; padding: 12px 16px 0; }
+  .market-subview { gap: 0; }
+  .market-filters { padding: 10px 16px; border-bottom: 1px solid var(--chrome-line); }
+  .market-split { gap: 0; }
+  .market-table-panel .table-wrap { padding: 0 8px 8px; }
+  .market-table :is(th, td):first-child { padding-left: 8px; }
+  .market-table :is(th, td):last-child { padding-right: 8px; }
+  .bases-grid { gap: 12px; padding: 16px; }
+  .base-card { padding: 14px 16px; border: none; border-radius: 14px; background: var(--group-bg); box-shadow: none; }
+
+  /* --- Type: sentence case, hierarchy from weight and colour --- */
+  .rates-tag, .panel-title, .searches-table th,
+  .settings-nav-label, .settings-subhead, .shortcut-group-title, .minsp-stat-lbl, .minsp-section-title,
+  .base-card-group, .log-drawer-title, .rl-pop-title, .pc-conf, .pc-mod-group-hdr,
+  .pc-results-table th, .pc-cmp-group-hdr, .pc-cmp-missing-title { text-transform: none; letter-spacing: 0; }
+  .panel-title, .log-drawer-title, .pc-results-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .pc-sidebar .panel-title { font-size: 12px; color: var(--text-muted); }
+  .modal-header h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+  .searches-table th, .pc-results-table th, .searches-divider-row td, .pc-mod-group-hdr, .pc-cmp-group-hdr,
+  .minsp-stat-lbl, .minsp-section-title, .rates-tag, .settings-nav-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .shortcut-group-title, .rl-pop-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .insp-name, .pc-item-title, .pc-est-price { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+  .pc-est-price, .pc-est-sec { white-space: nowrap; }
+  .pc-est-main { flex-wrap: wrap; }
+  /* One numeral style: tabular UI font rather than a mix of mono and sans */
+  .feed-time, .pc-hist-val, .rl-pill, .rl-popover, .pc-tier-badge, .pc-mod-origin, .pc-cmp-cat, .pc-q20-pill,
+  .pc-cmp-delta, .pc-cmp-tier, .pc-cmp-dps, .pc-mod-group-meta, .pc-rolled-hint, .pc-rolled-lock,
+  .mono-box, .hotkey-key-input, .settings-jump-btn strong, kbd, .pc-paste-box, #sf-url, .pc-results-table td {
+    font-family: var(--font) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .pc-tier-badge, .pc-mod-origin, .pc-cmp-cat, .pc-q20-pill, kbd { font-weight: 600; }
+  .mod-line { color: var(--text); }
+  .mod-num { font-weight: 600; }
+
+  /* --- Controls --- */
+  /* Segoe UI Variable draws capitals 1px below the centre of its line box.
+     2px of bottom padding lifts flex-centred labels by exactly that 1px. */
+  .btn:not(.btn-icon), .tab, .subtab, .ui-seg-btn, .style-seg-btn, .theme-seg-btn, .pc-seg-btn, .pc-mode-tab,
+  .pc-mini-btn, .pc-btn-pin, .cat-pill, .badge, .pill, .status-chip, .pc-chip, .pc-conf, .pc-method-tag,
+  .pc-outlier-tag, .badge-tag, .base-card-group, .pc-active-count, .pc-tier-badge, .settings-dirty-pill,
+  .settings-nav-btn, kbd { padding-bottom: 2px; }
+  .ui-switch-field > span { transform: translateY(-1px); }
+  .pc-mod-origin, .pc-cmp-cat { padding: 1.5px 5px; }
+
+  .btn, .pill, .badge, .pc-mini-btn, .pc-btn-pin, .cat-pill, .settings-nav-btn,
+  .ui-seg-btn, .subtab, .style-seg-btn, .theme-seg-btn, .pc-seg-btn, .pc-mode-tab { font-weight: 500; }
+  .btn-gold, .pc-quick-btns .pc-btn-search { font-weight: 600; box-shadow: none; }
+  .btn:not(.btn-icon, .btn-sm, .status-log-btn) { padding-inline: 14px; }
+  .btn-subtle, .pc-mini-btn, .pc-btn-pin { border-color: transparent; border-radius: 999px; background: var(--comp-sec-bg); }
+  .btn-subtle:hover:not(:disabled), .pc-mini-btn:hover, .pc-btn-pin:hover { border-color: transparent; background: var(--comp-sec-hover); color: var(--text); }
+  .pc-mini-btn.tp { border-color: transparent !important; color: var(--green); }
+  /* Grey capsules need a step more contrast on the sidebar and on grouped forms */
+  .pc-sidebar, .settings-group, .base-card { --comp-sec-bg: var(--ctl-on-group); --surface-badge: var(--ctl-on-group); --seg-track: var(--ctl-on-group); }
+  .btn-danger-solid, .btn-danger-solid:hover:not(:disabled) { border-color: transparent; background: var(--panel); color: var(--red); }
+
+  /* Segmented controls: grey capsule track, raised capsule selection */
+  .ui-seg, .subtabs, .style-seg, .theme-seg, .pc-seg, .pc-mode-tabs { padding: 2px; border: none; border-radius: 999px; background: var(--seg-track); }
+  .ui-seg-btn.active, .subtab.active, .style-seg-btn.active, .theme-seg-btn.active, .pc-seg-btn.active, .pc-mode-tab.active { font-weight: 600; }
+  /* Category filters: the active capsule takes the accent, like Mail's categories */
+  .cat-pill { border: none; border-radius: 999px; background: var(--comp-sec-bg); color: var(--text); padding-inline: 13px; }
+  .cat-pill:hover { background: var(--comp-sec-hover); }
+  .cat-pill.active,
+  .pc-btn-pin.is-pinned { border: none; background: var(--btn-pri-bg); color: var(--accent-ink); }
+
+  .pill, .status-chip, .pc-active-count, .settings-dirty-pill, .pc-chip, .pc-scout-pill,
+  .pc-conf, .pc-method-tag, .pc-outlier-tag, .base-card-group, .badge, .ui-badge, .badge-tag { border-color: transparent !important; border-radius: 999px; }
+  .pc-tier-badge, .pc-mod-origin, .pc-cmp-cat, .pc-q20-pill, kbd { border-radius: 6px; }
+  .pc-meta-pill { border-color: transparent; border-radius: 999px; background: var(--comp-sec-bg); padding-inline: 12px 6px; }
+  .pc-meta-pill:not(:has(input:not([type="checkbox"]), select)) { padding-right: 13px; }
+  .pc-meta-pill input.pc-meta-num, .pc-meta-pill select { border-radius: 999px; }
+  .pc-chip.craft { background: var(--surface-badge); color: var(--text); }
+  .insp-dps, .insp-mods, .mono-box, .callout-note, .rl-popover.rl-popover-inline, .pc-cmp-missing, .form-error, .pc-error-banner { border-color: transparent; border-radius: 12px; }
+  .insp-dps, .insp-mods, .mono-box, .callout-note, .rl-popover.rl-popover-inline { background: var(--group-bg); }
+  .callout-note { border: none; padding: 10px 14px; }
+
+  input[type="text"], input[type="password"], input[type="number"], textarea, .pc-num-wrap { border-radius: 8px; background: var(--field-bg); }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 30px;
+    border-radius: 999px;
+    border-color: transparent;
+    background: var(--comp-sec-bg) var(--select-chevron) right 12px center / 11px no-repeat;
+  }
+  .pc-meta-pill select { padding: 2px 24px 2px 10px; background-position: right 8px center; }
+  input.search-filter-input, input.market-input { border-radius: 999px; padding-inline: 14px !important; }
+  .pc-num-wrap input.pc-num-input { border-radius: 0; background: transparent; }
+  .pc-spin { background: transparent; }
+  select option { background: var(--panel); color: var(--text); }
+  input:not(.pc-num-input):not([type="checkbox"]):not([type="range"]):focus, textarea:focus, select:focus, .pc-num-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+  :is(button, [role="tab"], [role="radio"], [role="button"], [role="separator"], input[type="checkbox"], input[type="range"], .feed-row, .pc-hist-item, .pc-listing-row, th.sortable):focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+  .feed-row:focus-visible, .pc-listing-row:focus-visible, th.sortable:focus-visible { outline-offset: -3px; }
+  input[type="range"] { accent-color: var(--btn-pri-bg); }
+
+  /* Checkbox: borderless rounded square with a drawn check */
+  input[type="checkbox"]:not(.switch-input) {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: none;
+    border-radius: 5px;
+    background: var(--check-bg);
+    cursor: pointer;
+  }
+  input[type="checkbox"]:not(.switch-input):checked { background: var(--btn-pri-bg); }
+  input[type="checkbox"]:not(.switch-input):checked::after {
+    content: "";
+    width: 8px;
+    height: 4px;
+    border: solid var(--accent-ink);
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  /* Switch: long track with a pill-shaped knob */
+  .switch-input::after { width: 26px; aspect-ratio: auto; border-radius: 999px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.20); }
+  .ui-switch--sm::after, .searches-table .switch-input::after { width: 22px; aspect-ratio: auto; }
+
+  /* --- Selection: neutral in sidebars, accent-filled in content lists --- */
+  .settings-nav-btn.active, .pc-hist-item.active { border-color: transparent; background: var(--side-sel); box-shadow: none; color: var(--text); }
+  .feed-row.selected, .market-table tbody tr.selected { background: var(--list-sel); box-shadow: none; }
+  .market-table tbody tr.selected td { border-bottom-color: transparent; }
+  .market-table tbody tr.selected td:first-child { border-radius: 10px 0 0 10px; }
+  .market-table tbody tr.selected td:last-child { border-radius: 0 10px 10px 0; }
+  .pc-hist-item { border-radius: 10px; background: transparent; }
+  .pc-hist-item:not(.active):hover, .settings-nav-btn:not(.active):hover, .pc-listing-row:hover, .pc-listing-row.hovered { border-color: transparent; background: var(--surface-row-hover); }
+  /* The checkbox carries the state of a filter row, so the row itself stays quiet */
+  .pc-mod-row { border-radius: 10px; background: var(--group-bg); }
+  .pc-mod-row.enabled { border-color: transparent; background: var(--group-bg); }
+  .pc-mod-row:hover { background: var(--surface-row-hover); }
+  .pc-meta-pill.on { border-color: transparent; background: var(--sel-bg); color: var(--text); }
+  .pc-bar-fill { border-radius: 4px 4px 1px 1px; }
+
+  /* --- Settings: sidebar + grouped form --- */
+  #view-settings.active { display: grid; grid-template: minmax(0, 1fr) auto / var(--side-w) minmax(0, 1fr); gap: 0; }
+  .settings-shell { display: contents; }
+  .app:has(#rates-bar.hidden) .topbar { border-bottom: none; }
+  .settings-nav {
+    grid-row: 1 / 3;
+    gap: 2px;
+    padding: 8px 9px 12px 10px;
+    border: none;
+    border-right: 1px solid var(--chrome-line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .settings-nav-label { padding: 0 8px 6px; }
+  .settings-nav-btn { justify-content: flex-start; height: 36px; padding-inline: 8px; border: none; border-radius: 10px; color: var(--text); font-size: 13px; white-space: nowrap; }
+  .settings-nav-btn > .dot { margin-left: auto; margin-right: 4px; }
+  .settings-pane { padding: 4px 20px 20px; background: var(--panel); }
+  .settings-section { max-width: 720px; margin: 0 auto; padding: 0; }
+  .settings-card { gap: 10px; padding: 0; background: transparent; }
+  .settings-card .card-title { padding: 8px 12px 0; border: none; font-size: 17px; font-weight: 600; color: var(--text); }
+  .settings-card .card-title-row { padding: 8px 12px 2px; border: none; }
+  .settings-card .card-title-row .card-title { padding: 0; }
+  /* This header carries inline styles for the Obsidian layout */
+  .settings-card > .field-row { padding: 8px 12px 2px !important; border: none !important; }
+  .settings-card .settings-subhead { margin: 10px 0 -2px; padding: 0 12px; border: none; font-size: 13px; font-weight: 600; color: var(--text); }
+  .settings-group { display: block; border-radius: 14px; background: var(--group-bg); }
+  .settings-group :is(.field-row, .hotkey-row-card, .settings-live-box, .field) {
+    box-sizing: border-box;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 12px;
+    border: none;
+    font-size: 13px;
+    color: var(--text);
+    background: none;
+  }
+  .settings-group :is(.field-row, .hotkey-row-card, .settings-live-box, .field):not(.settings-group > :first-child, .settings-group > .field-grid-2:first-child > :first-child, .debug-tools-box > *) {
+    background: linear-gradient(var(--row-sep), var(--row-sep)) top / calc(100% - 24px) 1px no-repeat;
+  }
+  .settings-group .debug-tools-box { margin: 0; padding: 0 0 1px; border: none; background: linear-gradient(var(--row-sep), var(--row-sep)) top / calc(100% - 24px) 1px no-repeat; }
+  .settings-group .debug-tools-box .rl-popover-inline { box-sizing: border-box; width: auto; margin: 0 12px 10px; padding: 4px 0 0; }
+  .settings-group .field-grid-2 { display: block; }
+  .settings-group .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 0 16px;
+    max-width: none !important;
+  }
+  .settings-group .field > :first-child { grid-area: 1 / 1 / 3 / 2; }
+  .settings-group .field:has(> .field-hint:not(:empty)) > :first-child { grid-area: 1 / 1 / 2 / 2; }
+  .settings-group .field > .field-hint { grid-area: 2 / 1 / 3 / 2; margin-top: 2px; }
+  .settings-group .field > .field-hint:empty { display: none; }
+  .settings-group .field > :is(input, select, div) { grid-area: 1 / 2 / 3 / 3; width: 100%; }
+  .settings-group .mono-box { padding: 0; background: none; text-align: right; }
+  .settings-group .settings-live-title, .settings-group .hotkey-row-title { font-size: 13px; font-weight: 400; color: var(--text); }
+  .settings-group .field-hint { font-size: 11.5px; }
+  .settings-footer {
+    grid-column: 2;
+    padding: 10px 20px;
+    border: none;
+    border-top: 1px solid var(--chrome-line);
+    border-radius: 0;
+    background: var(--panel);
+  }
+
+  /* --- Status bar and drawers --- */
+  .status-log-btn { height: 26px; min-height: 26px; }
+  .log-drawer { border-top: 1px solid var(--chrome-line); background: var(--panel); }
+  .log-drawer-header { height: 46px; padding: 0 16px; box-sizing: border-box; border-bottom: none; background: transparent; }
+  .log-content { margin: 0 16px 12px; border-radius: 12px; background: var(--group-bg); }
+
+  /* --- Sheets and popovers: the only surfaces that blur what is behind them --- */
+  .modal,
+  .rl-popover:not(.rl-popover-inline) {
+    border: 1px solid var(--glass-line);
+    background: var(--surface-popover);
+    backdrop-filter: blur(30px) saturate(1.6);
+    -webkit-backdrop-filter: blur(30px) saturate(1.6);
+    box-shadow: var(--shadow-lg);
+  }
+  .modal { border-radius: 24px; }
+  .modal-header { padding: 16px 16px 6px 20px; border-bottom: none; background: transparent; }
+  .modal-header .btn-icon { border-radius: 999px; background: var(--comp-sec-bg); }
+  .modal-body { padding: 8px 20px 20px; }
+  .rl-popover:not(.rl-popover-inline) { border-radius: 16px; box-shadow: var(--shadow-pop); }
+
+  /* --- In-game overlay: always solid so it stays legible over combat --- */
+  .overlay-shell { padding: 0; border: 1px solid var(--border); border-radius: 20px; background: var(--panel); overflow: hidden; box-sizing: border-box; }
+
+  /* --- Splash --- */
+  .vaal-splash { background: var(--window-solid); }
+  .vaal-splash::before, .vaal-splash::after { display: none; }
+  .vaal-aura { opacity: 0.22; }
+  .vaal-title { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--text); filter: none; letter-spacing: -0.02em; font-weight: 600; }
+  .vaal-sub { color: var(--text-dim); letter-spacing: 0; text-transform: none; }
+}
+
+/* The sidebar's edge continues through the status bar */
+:is(:root[data-style="apple"], :root[data-style="clean"]) .app:has(#view-pricecheck.active, #view-settings.active) .statusbar { background: linear-gradient(90deg, transparent var(--side-w), var(--panel) var(--side-w)); }
+
+/* Accent-filled rows switch every label to white */
+:root[data-style="apple"] :is(.feed-row.selected, .market-table tr.selected) :not(svg, svg *) { color: #ffffff !important; }
+:root[data-style="apple"] .market-table tr.selected .btn { background: rgba(0, 0, 0, 0.18); }
+:root[data-style="apple"] .pc-bar-fill:not(.outlier) { background: var(--btn-pri-bg); }
+:root[data-style="apple"] .market-table tr.selected svg :is(path, polyline) { stroke: #ffffff; }
+/* One blue everywhere in Glass: the active tab matches the main buttons and selected rows */
+:root[data-style="apple"] { --tab-sel: var(--btn-pri-bg); --tab-sel-text: var(--accent-ink); }
+:root[data-style="clean"] { --tab-sel: var(--tab-active-bg); --tab-sel-text: var(--text); }
+
+/* Sliding selection (Glass and Quiet): one highlight per control, anchored to the active
+   button, so it glides when .active moves. Without anchor support each button keeps its own.
+   The glide itself lives in segments.js. */
+@supports (anchor-scope: --seg-on) {
+  :is(:root[data-style="apple"], :root[data-style="clean"]) :is(.tabs, .ui-seg, .subtabs, .style-seg, .theme-seg, .pc-seg, .pc-mode-tabs) {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --seg-on;
+    & > .active { anchor-name: --seg-on; background: transparent; box-shadow: none; }
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      position-anchor: --seg-on;
+      top: anchor(top);
+      left: anchor(left);
+      right: anchor(right);
+      bottom: anchor(bottom);
+      border-radius: 999px;
+      background: var(--seg-active-bg);
+      box-shadow: var(--seg-active-shadow);
+    }
+    & > button { transition: color 0.25s ease; }
+    &.tabs::before { background: var(--tab-sel); box-shadow: none; }
+  }
+}
+:is(:root[data-style="apple"], :root[data-style="clean"])[data-theme="dark"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23e5e5ea' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); }
+:is(:root[data-style="apple"], :root[data-style="clean"])[data-theme="light"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%233a3a3e' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); }
+
+/* Main action of every screen: one size in all styles. Buttons beside it share its height. */
+:root[data-style] .btn.btn-gold {
+  height: 34px;
+  min-height: 34px;
+  padding-inline: 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-style] :is(.pc-quick-btns, .insp-actions, .settings-footer, .modal-actions, .btn-row:has(.btn-gold)) .btn:not(.btn-gold) {
+  height: 34px;
+  min-height: 34px;
+  font-size: 13px;
+  padding-bottom: 2px;
+}
+/* Obsidian draws these in its display font, which is already centred */
+:root[data-style="poe2"] :is(.insp-actions, .settings-footer, .modal-actions, .btn-row:has(.btn-gold)) .btn:not(.btn-gold) { padding-bottom: 0; }
+
+/* Glass, "Apple" backdrop: a soft built-in tint instead of desktop Acrylic */
+:root[data-style="apple"][data-glass-backdrop="studio"] {
+  --bg-backdrop: var(--window-studio);
+}
+/* Glass, "Windows" backdrop: real desktop translucency.
+   Windows blurs and dims the desktop itself (about rgb 65-145 in dark mode, 145-225 in light).
+   html carries the light tint seen in the sidebar; content adds one --veil on top, never two.
+   --panel stays solid because popovers and menus use it. */
+:root[data-style="apple"][data-theme="dark"][data-glass-backdrop="acrylic"] {
+  --window-tint: rgba(10, 10, 13, 0.44);
+  --veil: rgba(10, 10, 13, 0.18);
+  --sticky-veil: rgba(26, 26, 29, 0.60);
+  --glass-fill: rgba(255, 255, 255, 0.05);
+  --tab-active-bg: rgba(255, 255, 255, 0.10);
+  --bg: rgba(255, 255, 255, 0.05);
+  --surface-inset: rgba(255, 255, 255, 0.045);
+  --surface-card-soft: rgba(255, 255, 255, 0.05);
+  --surface-badge: rgba(255, 255, 255, 0.06);
+  --group-bg: rgba(255, 255, 255, 0.045);
+  --field-bg: rgba(255, 255, 255, 0.055);
+  --seg-track: rgba(255, 255, 255, 0.06);
+  --seg-active-bg: rgba(255, 255, 255, 0.17);
+  --comp-sec-bg: rgba(255, 255, 255, 0.08);
+  --comp-sec-hover: rgba(255, 255, 255, 0.14);
+  --ctl-on-group: rgba(255, 255, 255, 0.07);
+  --check-bg: rgba(255, 255, 255, 0.20);
+  --side-sel: rgba(255, 255, 255, 0.09);
+  --text-dim: #e2e2e6;
+  --text-muted: #d0d0d6;
+  --accent: #a9d6ff;
+  --rarity-magic: #c3c5ff;
+  --rarity-unique: #ffbf91;
+  --green: #7bea98;
+  --green-bg: rgba(48, 209, 88, 0.12);
+  --amber: #ffd36b;
+  --amber-bg: rgba(255, 197, 61, 0.10);
+  --orange: #ffc680;
+  --cyan: #aedbfb;
+  --red: #ffb0aa;
+  --red-bg: rgba(255, 105, 97, 0.11);
+  --missing-title: #ffb9b4;
+}
+:root[data-style="apple"][data-theme="light"][data-glass-backdrop="acrylic"] {
+  --window-tint: rgba(250, 250, 252, 0.56);
+  --veil: rgba(255, 255, 255, 0.36);
+  --sticky-veil: rgba(236, 236, 240, 0.60);
+  --bg: rgba(255, 255, 255, 0.50);
+  --surface-inset: rgba(255, 255, 255, 0.38);
+  --surface-card-soft: rgba(255, 255, 255, 0.45);
+  --group-bg: rgba(255, 255, 255, 0.38);
+  --field-bg: rgba(255, 255, 255, 0.55);
+  --seg-track: rgba(0, 0, 0, 0.06);
+  --comp-sec-bg: rgba(0, 0, 0, 0.055);
+  --comp-sec-hover: rgba(0, 0, 0, 0.10);
+  --ctl-on-group: rgba(0, 0, 0, 0.065);
+  --check-bg: rgba(0, 0, 0, 0.18);
+  --side-sel: rgba(0, 0, 0, 0.075);
+  --text-dim: #37373b;
+  --text-muted: #434349;
+  --accent: #0053a8;
+  --rarity-magic: #2f35a3;
+  --rarity-rare: #5a4200;
+  --rarity-unique: #7d3405;
+  --green: #0d5a2c;
+  --amber: #693c00;
+  --orange: #80300a;
+  --cyan: #084b6e;
+  --red: #94141f;
+  --missing-title: #8c1622;
+  --badge-frac: #6b3f05;
+}
+:root[data-style="apple"][data-glass-backdrop="acrylic"] {
+  --toolbar-tint: var(--veil);
+  --surface-header: transparent;
+  --surface-sunken: transparent;
+}
+:root[data-style="apple"][data-glass-backdrop="acrylic"] .app {
+  .view:not(#view-pricecheck, #view-settings),
+  #pc-workbench-root, .settings-pane, .settings-footer, .statusbar, .log-drawer { background: var(--veil); }
+  .auth-banner::before { background: var(--veil); }
+  .panel, .pc-main-card, .pc-compare-pane { background: transparent; }
+  :is(.searches-table, .market-table, .pc-results-table) th { background: var(--sticky-veil); backdrop-filter: blur(20px); }
+  &:has(#view-pricecheck.active, #view-settings.active) .statusbar { background: linear-gradient(90deg, transparent var(--side-w), var(--veil) var(--side-w)); }
+}
+/* Paint the window once. Painting html and body would stack the translucent tint twice. */
+:root[data-style="apple"] body { background: transparent; }
+
+/* =========================================================================
+   5. QUIET GLASS CLEANUP OVERRIDES (calmer badges, accents & text style)
+   ========================================================================= */
+
+:root[data-style="clean"] .pc-tier-badge,
+:root[data-style="clean"] .pc-tier-badge.t1,
+:root[data-style="clean"] .pc-tier-badge.t2,
+:root[data-style="clean"] .pc-tier-badge.pseudo,
+:root[data-style="clean"] .pc-tier-badge.implicit,
+:root[data-style="clean"] .pc-tier-badge.sanctified,
+:root[data-style="clean"] .pc-tier-badge.fractured,
+:root[data-style="clean"] .pc-tier-badge.desecrated,
+:root[data-style="clean"] .pc-tier-badge.crafted,
+:root[data-style="clean"] .pc-tier-badge.mutated,
+:root[data-style="clean"] .pc-tier-badge.prop,
+:root[data-style="clean"] .pc-cmp-cat,
+:root[data-style="clean"] .pc-cmp-cat.implicit,
+:root[data-style="clean"] .pc-cmp-cat.sanctified,
+:root[data-style="clean"] .pc-cmp-cat.fractured,
+:root[data-style="clean"] .pc-cmp-cat.desecrated,
+:root[data-style="clean"] .pc-cmp-cat.crafted,
+:root[data-style="clean"] .pc-cmp-cat.mutated {
+  background: var(--surface-badge);
+  border-color: var(--border);
+  color: var(--text-dim);
+  font-weight: 500;
+}
+:root[data-style="clean"] .pc-chip.affix,
+:root[data-style="clean"] .pc-chip.craft,
+:root[data-style="clean"] .pc-chip.sanctified,
+:root[data-style="clean"] .pc-chip.danger-med {
+  background: var(--surface-badge);
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+:root[data-style="clean"] .pc-chip.danger-good {
+  background: var(--green-bg);
+  border-color: transparent;
+  color: var(--green);
+}
+:root[data-style="clean"] .pc-chip.corrupted,
+:root[data-style="clean"] .pc-chip.danger-high {
+  background: var(--red-bg);
+  border-color: transparent;
+  color: var(--red);
+}
+:root[data-style="clean"] .pc-bar-fill.outlier {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--text-muted) 0px,
+    var(--text-muted) 2px,
+    transparent 2px,
+    transparent 5px
+  );
+  opacity: 0.45;
+}
+:root[data-style="clean"] .searches-table tbody tr.is-armed-row .dot-connecting,
+:root[data-style="clean"] .dot-armed {
+  background: var(--text-muted);
+}
+:root[data-style="clean"] .instant-badge {
+  color: var(--text-muted);
+}
+:root[data-style="clean"] .pc-cmp-mod.higher { background: var(--green-bg); }
+:root[data-style="clean"] .pc-cmp-mod.lower { background: var(--red-bg); }
+:root[data-style="clean"] .pc-cmp-mod.equal { background: transparent; }
+:root[data-style="clean"] .pc-cmp-missing {
+  border-color: var(--border);
+}
+:root[data-style="clean"] .vaal-aura {
+  display: none;
+}
+:root[data-style="clean"] .vaal-sub {
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+:root[data-style="clean"] .pc-bar-fill {
+  background: var(--text-dim);
+}

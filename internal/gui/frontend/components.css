@@ -1,0 +1,554 @@
+/* === Vaalue Shared UI Component System ===
+ * Single source of truth for Buttons, Status Badges/Labels, Toggle Switches,
+ * Segmented Controls, Inputs, Chips, and Sidebar Nav Items across all themes.
+ * Theme-specific radii, colors, and materials are driven by CSS tokens in themes.css.
+ */
+
+:root {
+  --comp-btn-radius: 6px;
+  --comp-icon-radius: 6px;
+  --comp-badge-radius: 4px;
+  --comp-seg-radius: 8px;
+  --comp-seg-item-radius: 6px;
+  --comp-input-radius: 6px;
+  --comp-chip-radius: 6px;
+  --comp-nav-radius: 6px;
+
+  --comp-sec-bg: var(--panel-elev);
+  --comp-sec-hover: var(--surface-hover);
+  --comp-sec-border: var(--border);
+  --comp-sec-border-hover: var(--border-strong);
+
+  --comp-switch-border: 1px solid var(--border-strong);
+  --comp-switch-w: 36px;
+  --comp-switch-h: 20px;
+  --comp-switch-knob: 14px;
+  --comp-switch-travel: 16px;
+  --comp-switch-sm-w: 32px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-knob: 12px;
+  --comp-switch-sm-travel: 14px;
+}
+
+/* Buttons do not inherit a font by default. Without this, any button class that
+   forgets font-family silently renders in Arial with different vertical metrics. */
+button, input, select, textarea { font-family: var(--font); }
+
+/* =========================================================================
+   1. BUTTONS (.ui-btn, .btn)
+   Variants: primary (.btn-gold), secondary (.btn-subtle), danger, icon
+   ========================================================================= */
+.ui-btn,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: var(--comp-btn-radius);
+  border: 1px solid transparent;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, filter 0.12s ease;
+}
+
+.ui-btn--sm,
+.btn-sm {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+.ui-btn--primary,
+.btn-gold,
+:root[data-theme="light"] .btn-gold {
+  background: var(--btn-pri-bg);
+  color: var(--accent-ink);
+  border-color: var(--btn-pri-edge);
+  box-shadow: none;
+}
+.ui-btn--primary:hover:not(:disabled),
+.btn-gold:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.ui-btn--secondary,
+.btn-subtle {
+  background: var(--comp-sec-bg);
+  color: var(--text);
+  border-color: var(--comp-sec-border);
+  background-image: none;
+  box-shadow: none;
+}
+.ui-btn--secondary:hover:not(:disabled),
+.btn-subtle:hover:not(:disabled) {
+  background: var(--comp-sec-hover);
+  border-color: var(--comp-sec-border-hover);
+}
+
+.ui-btn--danger,
+.btn-danger-solid {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #ef4444;
+  box-shadow: none;
+}
+.ui-btn--danger:hover:not(:disabled),
+.btn-danger-solid:hover:not(:disabled) {
+  background: #ef4444;
+}
+
+.ui-btn--icon,
+.btn-icon {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--comp-icon-radius);
+  background: transparent;
+  color: var(--text-dim);
+  border-color: transparent;
+}
+.btn-topbar-icon {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: var(--comp-icon-radius);
+}
+.pc-header-controls .btn-icon {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+}
+.btn-rates-refresh {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: var(--comp-icon-radius);
+}
+:root[data-theme="light"] .btn-icon:hover:not(.danger) {
+  background: rgba(20, 26, 40, 0.085);
+  color: var(--text);
+}
+:root[data-theme="dark"] .btn-icon:hover:not(.danger) {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+/* Status dot embedded inside a uniform secondary action button */
+.ui-btn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+.ui-btn-dot.is-green {
+  background: var(--switch-on-bg, var(--green));
+}
+.ui-btn-dot.is-amber {
+  background: var(--amber);
+}
+
+/* =========================================================================
+   2. STATUS BADGES / READ-ONLY LABELS (.ui-badge, .badge)
+   Distinct compact corner radius so non-interactive status never mimics a pill button.
+   ========================================================================= */
+.ui-badge,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: var(--comp-badge-radius);
+  border: 1px solid var(--border);
+  background: var(--surface-badge);
+  color: var(--text-dim);
+  font-family: var(--font);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ui-badge--neutral,
+.badge-dim {
+  background: var(--surface-badge);
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+.ui-badge--warning,
+.badge-warn {
+  background: var(--amber-bg);
+  border-color: color-mix(in srgb, var(--amber) 32%, transparent);
+  color: var(--amber);
+}
+.ui-badge--success {
+  background: var(--green-bg);
+  border-color: color-mix(in srgb, var(--green) 32%, transparent);
+  color: var(--green);
+}
+.ui-badge--danger {
+  background: var(--red-bg);
+  border-color: color-mix(in srgb, var(--red) 32%, transparent);
+  color: var(--red);
+}
+.ui-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+}
+
+/* =========================================================================
+   3. TOGGLE SWITCHES (.ui-switch, .switch-input) + INLINE LABELED SWITCHES
+   Exact vertical/horizontal handle centering using top: 50% + symmetric inset.
+   Always green when checked across every theme (including armed rows).
+   ========================================================================= */
+.ui-switch,
+.switch-input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  box-sizing: border-box;
+  width: var(--comp-switch-w);
+  height: var(--comp-switch-h);
+  border-radius: 999px;
+  background: var(--switch-bg);
+  border: var(--comp-switch-border);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  vertical-align: middle;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.ui-switch::after,
+.switch-input::after {
+  content: "";
+  display: block;
+  position: static;
+  top: auto;
+  left: auto;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--switch-knob);
+  transform: translateX(0);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.ui-switch:checked,
+.switch-input:checked,
+.searches-table tbody tr.is-armed-row .switch-input:checked {
+  background: var(--switch-on-bg);
+  border-color: var(--switch-on-border);
+}
+.ui-switch:checked::after,
+.switch-input:checked::after,
+.searches-table tbody tr.is-armed-row .switch-input:checked::after {
+  transform: translateX(var(--comp-switch-travel));
+  background: var(--switch-on-knob);
+}
+
+/* Compact toggle variant (table rows & inline toolbar toggles) */
+.ui-switch--sm,
+.searches-table .switch-input {
+  /* Set on the element so every rule that moves the knob uses the compact distance */
+  --comp-switch-travel: var(--comp-switch-sm-travel);
+  width: var(--comp-switch-sm-w);
+  height: var(--comp-switch-sm-h);
+}
+.ui-switch--sm::after,
+.searches-table .switch-input::after {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1 / 1;
+}
+.ui-switch--sm:checked::after,
+.searches-table .switch-input:checked::after {
+  transform: translateX(var(--comp-switch-sm-travel));
+}
+
+/* Inline labeled toggle switch for toolbars */
+.ui-switch-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 2px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+.ui-switch-field:hover {
+  color: var(--text);
+}
+.ui-switch-field.is-on {
+  color: var(--text);
+}
+.ui-switch-field.is-paused {
+  color: var(--amber);
+}
+.ui-switch-field-note {
+  font-size: 11px;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* =========================================================================
+   4. SEGMENTED CONTROLS (.ui-seg, .tabs, .subtabs, .style-seg, .theme-seg, .pc-seg)
+   Strict inline-flex centering so every tab/segment label sits dead-center.
+   ========================================================================= */
+.ui-seg,
+.subtabs,
+.style-seg,
+.theme-seg,
+.pc-seg,
+.pc-mode-tabs {
+  display: inline-flex;
+  align-items: stretch;
+  height: 30px;
+  padding: 2px;
+  gap: 2px;
+  box-sizing: border-box;
+  border-radius: var(--comp-seg-radius);
+  border: 1px solid var(--border);
+  background: var(--surface-inset);
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: stretch;
+  height: 34px;
+  padding: 3px;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+.ui-seg-btn,
+.tab,
+.subtab,
+.style-seg-btn,
+.theme-seg-btn,
+.pc-seg-btn,
+.pc-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: var(--comp-seg-item-radius);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+/* One selected look for every segmented control */
+.ui-seg-btn.active,
+.tab.active,
+.subtab.active,
+.style-seg-btn.active,
+.theme-seg-btn.active,
+.pc-seg-btn.active,
+.pc-mode-tab.active,
+:root[data-theme="light"] .pc-mode-tab.active {
+  background: var(--seg-active-bg, var(--gold-bg));
+  color: var(--gold-strong);
+  box-shadow: var(--seg-active-shadow, inset 0 0 0 1px var(--border-strong));
+}
+.tab {
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+/* =========================================================================
+   5. INPUTS & SELECTS (.ui-input, .ui-select)
+   ========================================================================= */
+input.ui-input,
+input.search-filter-input,
+input.market-input,
+select.market-select {
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: var(--comp-input-radius);
+  font-family: var(--font);
+  font-size: 12px !important;
+  line-height: 1;
+}
+select.market-select {
+  padding: 0 26px 0 12px;
+}
+
+/* Text inputs and selects share one height so grid neighbours line up */
+.field input:not([type="range"]):not([type="checkbox"]),
+.field select,
+.hotkey-key-input {
+  height: 32px;
+}
+
+/* =========================================================================
+   6. SIDEBAR NAV ITEMS (.ui-nav-item, .settings-nav-btn)
+   Exact vertical centering via flex align-items: center + fixed height.
+   ========================================================================= */
+.ui-nav-item,
+.settings-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: var(--comp-nav-radius);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: left;
+}
+.settings-nav-btn > span:not(.dot) {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+/* =========================================================================
+   7. SHARED ALIGNMENT
+   ========================================================================= */
+/* Fixed header height keeps side-by-side cards level whatever they contain */
+.panel-header {
+  height: 44px;
+  padding: 0 12px;
+}
+.panel-header > * { min-width: 0; }
+.panel-title { white-space: nowrap; }
+.panel-header .btn { flex-shrink: 0; }
+
+/* Compact status and tag elements: fixed height + flex centring */
+.pill,
+.status-chip,
+.pc-chip,
+.pc-conf,
+.pc-method-tag,
+.pc-outlier-tag,
+.badge-tag,
+.base-card-group,
+.pc-active-count,
+.pc-scout-pill,
+.settings-dirty-pill,
+kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding-top: 0;
+  padding-bottom: 0;
+  box-sizing: border-box;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pill-btn,
+.pc-btn-pin {
+  height: 28px;
+  min-height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.pc-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 9px;
+}
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+}
+.badge-tag,
+.pc-outlier-tag { vertical-align: middle; }
+.col-name .badge-tag { height: 20px; margin-left: 0; margin-right: 4px; }
+.pc-tier-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 4px;
+  line-height: 1;
+}
+.pc-mod-origin,
+.pc-cmp-cat { padding: 2.5px 5px 0.5px; }
+
+/* Price Check at narrow window widths: shrink the side columns instead of clipping
+   the compare pane. A container query keeps working when the UI text size is scaled. */
+#view-pricecheck { container: pricecheck / inline-size; }
+@container pricecheck (max-width: 1150px) {
+  .pc-layout { grid-template-columns: 236px minmax(0, 1fr); }
+  .pc-workbench.has-hover-card { grid-template-columns: minmax(0, 1fr) 240px; }
+  .pc-mod-row { grid-template-columns: minmax(0, 1fr) 74px 70px; }
+  .pc-history-panel .panel-title { font-size: 12px; letter-spacing: 0.01em !important; }
+}
+
+/* Show the empty message at the top of the Matches pane, not under a blank list */
+.feed-list:has(+ #feed-empty:not(.hidden)) { display: none; }
+
+/* Long search names end in an ellipsis instead of running out of the header */
+#inspector-search:not(.hidden) { display: block; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
+
+.pc-main-card, .pc-card-top { min-width: 0; }
+.pc-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-resizer { background: linear-gradient(135deg, transparent 55%, var(--text-dim) 55% 62%, transparent 62% 75%, var(--text-dim) 75% 82%, transparent 82%); }
+
+/* Large text in a small window (920px at 140% leaves about 650px) */
+body { container: win / inline-size; }
+@container win (max-width: 760px) {
+  .rates-bar { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; }
+  .rates-right { width: 100%; padding-left: 0; border-left: none; }
+  .btn-rates-refresh { height: 22px; min-height: 22px; }
+  .field-row:not(:has(.switch-input)):has(.style-seg, .theme-seg, .ui-seg) { flex-wrap: wrap; }
+}
+@container win (max-width: 760px) {
+  .pc-header-controls { flex-wrap: wrap; max-width: 100%; }
+  .app .pc-chip.craft { white-space: normal; text-align: center; height: auto; line-height: 1.25; padding-block: 3px; }
+  .pc-est-main { flex-wrap: wrap; }
+  .pc-est-price, .pc-est-sec { white-space: nowrap; }
+  .inspector-panel .panel-title { flex-shrink: 0; }
+  #inspector-search { margin-left: 8px; }
+  :root[data-style="poe2"] .pc-layout { grid-template-columns: 216px minmax(0, 1fr); }
+  :root[data-style="poe2"] .pc-workbench.has-hover-card { grid-template-columns: minmax(0, 1fr) 200px; }
+}
