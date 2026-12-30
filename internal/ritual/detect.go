@@ -1,13 +1,12 @@
 package ritual
 
 import (
-	"hash/fnv"
 	"image"
 	"math"
 	"sort"
 )
 
-// GridRect describes the detected 12x9 FAVOURS item grid in client-pixel coordinates.
+// GridRect describes the detected 12x10 FAVOURS item grid in client-pixel coordinates.
 type GridRect struct {
 	X     float64
 	Y     float64
@@ -39,30 +38,121 @@ type MatchedItem struct {
 	Score     float64
 }
 
-// GridFingerprint hashes occupied cell luminance thumbnails so the auto-detect
-// watcher knows when the window rerolled or closed without re-matching templates.
-func GridFingerprint(img *image.RGBA, grid GridRect) uint64 {
-	h := fnv.New64a()
-	var buf [1]byte
-	for r := 0; r < grid.Rows; r++ {
-		for c := 0; c < grid.Cols; c++ {
-			cx := int(grid.X + (float64(c)+0.5)*grid.CellW)
-			cy := int(grid.Y + (float64(r)+0.5)*grid.CellH)
-			// Sample 3x3 cross inside each cell.
-			step := int(math.Max(2, grid.CellW*0.18))
-			for dy := -step; dy <= step; dy += step {
-				for dx := -step; dx <= step; dx += step {
-					px, py := cx+dx, cy+dy
-					if px >= 0 && py >= 0 && px < img.Bounds().Dx() && py < img.Bounds().Dy() {
-						off := img.PixOffset(px, py)
-						buf[0] = uint8((int(img.Pix[off])*3 + int(img.Pix[off+1])*6 + int(img.Pix[off+2])) / 10 / 8)
-						_, _ = h.Write(buf[:])
+// GridSignature stores a compact per-cell 2x2 luminance summary for the FAVOURS
+// grid so change detection tolerates minor pixel shimmer, mouse cursors, and
+// hover tooltips without triggering spurious rescans or hiding prices.
+type GridSignature struct {
+	Valid bool
+	Cols  int
+	Rows  int
+	Cells [gridRows][gridCols][4]uint8
+}
+
+// ComputeGridSignature extracts a 2x2 averaged luminance summary for each grid
+// cell, inset from cell borders so 1px grid-line jitter is ignored.
+func ComputeGridSignature(img *image.RGBA, grid GridRect) GridSignature {
+	sig := GridSignature{Cols: grid.Cols, Rows: grid.Rows}
+	if img == nil || grid.Cols <= 0 || grid.Rows <= 0 {
+		return sig
+	}
+	sig.Valid = true
+	b := img.Bounds()
+	rows := min(grid.Rows, gridRows)
+	cols := min(grid.Cols, gridCols)
+	for r := 0; r < rows; r++ {
+		for c := 0; c < cols; c++ {
+			x0 := grid.X + float64(c)*grid.CellW + grid.CellW*0.16
+			y0 := grid.Y + float64(r)*grid.CellH + grid.CellH*0.16
+			qw := grid.CellW * 0.34
+			qh := grid.CellH * 0.34
+			for qy := 0; qy < 2; qy++ {
+				for qx := 0; qx < 2; qx++ {
+					sx0 := max(b.Min.X, int(math.Round(x0+float64(qx)*qw)))
+					sy0 := max(b.Min.Y, int(math.Round(y0+float64(qy)*qh)))
+					sx1 := min(b.Max.X, int(math.Round(x0+float64(qx+1)*qw)))
+					sy1 := min(b.Max.Y, int(math.Round(y0+float64(qy+1)*qh)))
+					var sum, cnt int
+					for py := sy0; py < sy1; py += 2 {
+						rowOff := py * img.Stride
+						for px := sx0; px < sx1; px += 2 {
+							off := rowOff + px*4
+							sum += (int(img.Pix[off])*3 + int(img.Pix[off+1])*6 + int(img.Pix[off+2])) / 10
+							cnt++
+						}
+					}
+					if cnt > 0 {
+						sig.Cells[r][c][qy*2+qx] = uint8(sum / cnt)
 					}
 				}
 			}
 		}
 	}
-	return h.Sum64()
+	return sig
+}
+
+// cellSigChanged reports whether one grid cell's 2x2 luminance signature
+// changed beyond normal animation / anti-aliasing noise.
+func cellSigChanged(a, b [4]uint8) bool {
+	var totalDiff, maxDiff int
+	for i := 0; i < 4; i++ {
+		d := int(a[i]) - int(b[i])
+		if d < 0 {
+			d = -d
+		}
+		totalDiff += d
+		if d > maxDiff {
+			maxDiff = d
+		}
+	}
+	return maxDiff >= 20 || totalDiff >= 48
+}
+
+// SignatureDiffCells returns how many grid cells changed significantly between
+// two captures. Moving a mouse cursor typically affects only 1–2 cells, whereas
+// rerolling Favours changes almost all occupied cells.
+func SignatureDiffCells(a, b GridSignature) int {
+	if !a.Valid || !b.Valid || a.Cols != b.Cols || a.Rows != b.Rows {
+		return gridRows * gridCols
+	}
+	diff := 0
+	rows := min(a.Rows, gridRows)
+	cols := min(a.Cols, gridCols)
+	for r := 0; r < rows; r++ {
+		for c := 0; c < cols; c++ {
+			if cellSigChanged(a.Cells[r][c], b.Cells[r][c]) {
+				diff++
+			}
+		}
+	}
+	return diff
+}
+
+// MatchedItemsChanged counts how many previously matched items had at least
+// half of their footprint cells change significantly between two signatures.
+func MatchedItemsChanged(a, b GridSignature, items []MatchedItem) (changed, total int) {
+	if !a.Valid || !b.Valid {
+		return len(items), len(items)
+	}
+	for _, it := range items {
+		total++
+		cellsChanged := 0
+		cellCount := 0
+		for dy := 0; dy < it.CellH; dy++ {
+			for dx := 0; dx < it.CellW; dx++ {
+				r, c := it.Row+dy, it.Col+dx
+				if r >= 0 && r < gridRows && c >= 0 && c < gridCols {
+					cellCount++
+					if cellSigChanged(a.Cells[r][c], b.Cells[r][c]) {
+						cellsChanged++
+					}
+				}
+			}
+		}
+		if cellCount > 0 && cellsChanged*2 >= cellCount {
+			changed++
+		}
+	}
+	return changed, total
 }
 
 // FindFavoursGrid locates the English PoE2 "FAVOURS" banner plaque across any
@@ -277,9 +367,9 @@ func refineGridLines(img *image.RGBA, est GridRect) (GridRect, bool) {
 	// Score vertical grid line contrast (line luminance minus adjacent +/-3px interior).
 	bestVScore := -1e9
 	bestX, bestCW := est.X, est.CellW
-	for _, dc := range []float64{-0.6, -0.3, 0, 0.3, 0.6} {
+	for dc := -1.2; dc <= 1.21; dc += 0.2 {
 		cw := est.CellW + dc
-		for dx := -8.0; dx <= 8.0; dx += 1.0 {
+		for dx := -10.0; dx <= 10.0; dx += 1.0 {
 			gx := est.X + dx
 			if gx < 4 || gx+cw*float64(gridCols) >= float64(W-4) {
 				continue
@@ -305,9 +395,9 @@ func refineGridLines(img *image.RGBA, est GridRect) (GridRect, bool) {
 
 	bestHScore := -1e9
 	bestY, bestCH := est.Y, est.CellH
-	for _, dc := range []float64{-0.6, -0.3, 0, 0.3, 0.6} {
+	for dc := -1.2; dc <= 1.21; dc += 0.2 {
 		ch := est.CellH + dc
-		for dy := -8.0; dy <= 8.0; dy += 1.0 {
+		for dy := -10.0; dy <= 10.0; dy += 1.0 {
 			gy := est.Y + dy
 			if gy < 4 || gy+ch*float64(gridRows) >= float64(H-4) {
 				continue
@@ -350,7 +440,6 @@ func lumAt(img *image.RGBA, x, y int) float64 {
 
 type cellInfo struct {
 	occupied bool
-	magicBg  bool
 	redTint  bool
 }
 
@@ -361,7 +450,8 @@ type scoredCandidate struct {
 }
 
 // ScanGridItems matches occupied rectangles inside grid against cat.Templates
-// using alpha-masked Sobel edge NCC + tint-invariant chroma similarity.
+// using alpha-masked luminance NCC, Sobel edge NCC, and tint-invariant chroma
+// similarity with ±1px sub-cell alignment refinement.
 func ScanGridItems(img *image.RGBA, grid GridRect, cat *Catalog) []MatchedItem {
 	if img == nil || cat == nil || len(cat.Templates) == 0 {
 		return nil
@@ -374,16 +464,21 @@ func ScanGridItems(img *image.RGBA, grid GridRect, cat *Catalog) []MatchedItem {
 	cache := make(map[regionKey]*regionFeatures)
 	var candidates []scoredCandidate
 
-	const minMatchScore = 0.54
-	const minRedTintScore = 0.48
+	const (
+		minMultiScore  = 0.55
+		minSingleScore = 0.58
+	)
 	for fp, tmpls := range cat.byFootprint {
 		if len(tmpls) == 0 {
 			continue
 		}
+		thresh := minMultiScore
+		if fp.w == 1 && fp.h == 1 {
+			thresh = minSingleScore
+		}
 		for r := 0; r <= grid.Rows-fp.h; r++ {
 			for c := 0; c <= grid.Cols-fp.w; c++ {
 				allOcc := true
-				allMagic := true
 				hasRed := false
 				for dy := 0; dy < fp.h; dy++ {
 					for dx := 0; dx < fp.w; dx++ {
@@ -391,9 +486,6 @@ func ScanGridItems(img *image.RGBA, grid GridRect, cat *Catalog) []MatchedItem {
 						if !ci.occupied {
 							allOcc = false
 							break
-						}
-						if !ci.magicBg {
-							allMagic = false
 						}
 						if ci.redTint {
 							hasRed = true
@@ -413,16 +505,7 @@ func ScanGridItems(img *image.RGBA, grid GridRect, cat *Catalog) []MatchedItem {
 					cache[rk] = rf
 				}
 				for _, t := range tmpls {
-					// Avoid falsely tagging blue-backed magic bases that share base art
-					// with a Unique item.
-					if t.IsUnique && allMagic {
-						continue
-					}
 					sc := matchRegionToTemplate(rf, t, hasRed)
-					thresh := minMatchScore
-					if hasRed {
-						thresh = minRedTintScore
-					}
 					if sc >= thresh {
 						candidates = append(candidates, scoredCandidate{
 							c: c, r: r, tmpl: t, score: sc,
@@ -433,13 +516,13 @@ func ScanGridItems(img *image.RGBA, grid GridRect, cat *Catalog) []MatchedItem {
 		}
 	}
 
-	// Prefer stronger matches first, breaking near-ties in favor of larger footprints
-	// (so a 2x3 weapon wins over a partial 1x1 currency match inside it).
+	// Prefer stronger matches first, giving larger footprints priority so a 2x2 /
+	// 2x3 / 2x4 unique always claims its cells before any partial 1x1 match inside it.
 	sort.Slice(candidates, func(i, j int) bool {
 		ai := candidates[i].tmpl.CellW * candidates[i].tmpl.CellH
 		aj := candidates[j].tmpl.CellW * candidates[j].tmpl.CellH
-		si := candidates[i].score + 0.015*float64(ai-1)
-		sj := candidates[j].score + 0.015*float64(aj-1)
+		si := candidates[i].score + 0.04*float64(ai-1)
+		sj := candidates[j].score + 0.04*float64(aj-1)
 		if math.Abs(si-sj) > 1e-6 {
 			return si > sj
 		}
@@ -521,8 +604,7 @@ func inspectCells(img *image.RGBA, grid GridRect) [gridRows][gridCols]cellInfo {
 
 			var sumL, sqL, maxL float64
 			var sumR, sumG, sumB float64
-			var cornerR, cornerG, cornerB float64
-			cnt, cornerCnt := 0, 0
+			cnt := 0
 			for y := y0; y < y1; y += 2 {
 				for x := x0; x < x1; x += 2 {
 					off := img.PixOffset(x, y)
@@ -539,12 +621,6 @@ func inspectCells(img *image.RGBA, grid GridRect) [gridRows][gridCols]cellInfo {
 					sumG += gv
 					sumB += bv
 					cnt++
-					if (x-x0 < 8 || x1-x < 8) && (y-y0 < 8 || y1-y < 8) {
-						cornerR += rv
-						cornerG += gv
-						cornerB += bv
-						cornerCnt++
-					}
 				}
 			}
 			if cnt == 0 {
@@ -557,17 +633,8 @@ func inspectCells(img *image.RGBA, grid GridRect) [gridRows][gridCols]cellInfo {
 			avgB := sumB / float64(cnt)
 
 			occ := maxL >= 28 || stdL >= 6.0 || avgB-avgR >= 12 || avgR-avgB >= 18
-			magic := false
-			if cornerCnt > 0 {
-				cr := cornerR / float64(cornerCnt)
-				cg := cornerG / float64(cornerCnt)
-				cb := cornerB / float64(cornerCnt)
-				if cb-cr >= 12 && cb-cg >= 10 && cr <= 24 {
-					magic = true
-				}
-			}
 			red := avgR-avgB >= 18 && avgR-avgG >= 12
-			out[r][c] = cellInfo{occupied: occ, magicBg: magic, redTint: red}
+			out[r][c] = cellInfo{occupied: occ, redTint: red}
 		}
 	}
 	return out
@@ -575,6 +642,7 @@ func inspectCells(img *image.RGBA, grid GridRect) [gridRows][gridCols]cellInfo {
 
 type regionFeatures struct {
 	w, h int
+	lum  []float32
 	edge []float32
 	chrR []float32
 	chrG []float32
@@ -585,44 +653,60 @@ func extractRegionFeatures(img *image.RGBA, grid GridRect, c, r, cw, ch int) *re
 	tw := cw * unitSamplePx
 	th := ch * unitSamplePx
 
-	inset := math.Max(1.0, grid.CellW*0.04)
-	sx0 := grid.X + float64(c)*grid.CellW + inset
-	sy0 := grid.Y + float64(r)*grid.CellH + inset
-	sw := float64(cw)*grid.CellW - 2*inset
-	sh := float64(ch)*grid.CellH - 2*inset
 	b := img.Bounds()
+	x0 := max(b.Min.X, int(math.Round(grid.X+float64(c)*grid.CellW)))
+	y0 := max(b.Min.Y, int(math.Round(grid.Y+float64(r)*grid.CellH)))
+	x1 := min(b.Max.X, int(math.Round(grid.X+float64(c+cw)*grid.CellW)))
+	y1 := min(b.Max.Y, int(math.Round(grid.Y+float64(r+ch)*grid.CellH)))
+	if x1 <= x0 {
+		x1 = min(b.Max.X, x0+1)
+	}
+	if y1 <= y0 {
+		y1 = min(b.Max.Y, y0+1)
+	}
 
+	sw := x1 - x0
+	sh := y1 - y0
 	n := tw * th
 	lum := make([]float32, n)
 	rArr := make([]float32, n)
 	gArr := make([]float32, n)
 	bArr := make([]float32, n)
 
+	// Area-averaged (box-filter) resampling prevents aliasing on 1440p/4K captures.
 	for y := 0; y < th; y++ {
-		sy := sy0 + (float64(y)+0.5)*sh/float64(th)
-		iy := int(math.Round(sy))
-		if iy < b.Min.Y {
-			iy = b.Min.Y
-		} else if iy >= b.Max.Y {
-			iy = b.Max.Y - 1
+		sy0 := y0 + (y*sh)/th
+		sy1 := y0 + ((y+1)*sh)/th
+		if sy1 <= sy0 {
+			sy1 = min(y1, sy0+1)
 		}
 		for x := 0; x < tw; x++ {
-			sx := sx0 + (float64(x)+0.5)*sw/float64(tw)
-			ix := int(math.Round(sx))
-			if ix < b.Min.X {
-				ix = b.Min.X
-			} else if ix >= b.Max.X {
-				ix = b.Max.X - 1
+			sx0 := x0 + (x*sw)/tw
+			sx1 := x0 + ((x+1)*sw)/tw
+			if sx1 <= sx0 {
+				sx1 = min(x1, sx0+1)
 			}
-			off := img.PixOffset(ix, iy)
-			rv := float32(img.Pix[off])
-			gv := float32(img.Pix[off+1])
-			bv := float32(img.Pix[off+2])
+			var sr, sg, sbv, cnt int
+			for yy := sy0; yy < sy1; yy++ {
+				rowOff := yy * img.Stride
+				for xx := sx0; xx < sx1; xx++ {
+					off := rowOff + xx*4
+					sr += int(img.Pix[off])
+					sg += int(img.Pix[off+1])
+					sbv += int(img.Pix[off+2])
+					cnt++
+				}
+			}
 			idx := y*tw + x
-			rArr[idx] = rv
-			gArr[idx] = gv
-			bArr[idx] = bv
-			lum[idx] = 0.299*rv + 0.587*gv + 0.114*bv
+			if cnt > 0 {
+				rv := float32(sr) / float32(cnt)
+				gv := float32(sg) / float32(cnt)
+				bv := float32(sbv) / float32(cnt)
+				rArr[idx] = rv
+				gArr[idx] = gv
+				bArr[idx] = bv
+				lum[idx] = 0.299*rv + 0.587*gv + 0.114*bv
+			}
 		}
 	}
 
@@ -648,20 +732,46 @@ func extractRegionFeatures(img *image.RGBA, grid GridRect, c, r, cw, ch int) *re
 		chrB[i] = bArr[i] - lum[i]
 	}
 
-	return &regionFeatures{w: tw, h: th, edge: edge, chrR: chrR, chrG: chrG, chrB: chrB}
+	return &regionFeatures{w: tw, h: th, lum: lum, edge: edge, chrR: chrR, chrG: chrG, chrB: chrB}
 }
 
 func matchRegionToTemplate(rf *regionFeatures, t *IconTemplate, hasRedTint bool) float64 {
-	if rf.w != t.Width || rf.h != t.Height || t.EdgeNorm < 1e-4 {
+	if rf.w != t.Width || rf.h != t.Height || t.EdgeNorm < 1e-4 || t.LumNorm < 1e-4 {
 		return 0
 	}
+	best := scoreRegionAligned(rf, t, hasRedTint)
+	if best >= 0.40 {
+		for _, d := range [4][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+			if sc := scoreRegionShifted(rf, t, hasRedTint, d[0], d[1]); sc > best {
+				best = sc
+			}
+		}
+	}
+	return best
+}
+
+func combineChannelScores(lumNCC, edgeNCC, chrSim float64, hasRedTint, hasChroma bool) float64 {
+	if lumNCC < 0.42 || edgeNCC < 0.25 {
+		return 0
+	}
+	if !hasChroma {
+		return 0.55*lumNCC + 0.45*edgeNCC
+	}
+	if hasRedTint {
+		return 0.50*lumNCC + 0.40*edgeNCC + 0.10*chrSim
+	}
+	return 0.40*lumNCC + 0.30*edgeNCC + 0.30*chrSim
+}
+
+func scoreRegionAligned(rf *regionFeatures, t *IconTemplate, hasRedTint bool) float64 {
 	n := rf.w * rf.h
 	var cnt float32
-	var eSum, crSum, cgSum, cbSum float32
+	var lSum, eSum, crSum, cgSum, cbSum float32
 	for i := 0; i < n; i++ {
 		if t.Mask[i] == 0 {
 			continue
 		}
+		lSum += rf.lum[i]
 		eSum += rf.edge[i]
 		crSum += rf.chrR[i]
 		cgSum += rf.chrG[i]
@@ -671,17 +781,21 @@ func matchRegionToTemplate(rf *regionFeatures, t *IconTemplate, hasRedTint bool)
 	if cnt < 20 {
 		return 0
 	}
+	lMean := lSum / cnt
 	eMean := eSum / cnt
 	crMean := crSum / cnt
 	cgMean := cgSum / cnt
 	cbMean := cbSum / cnt
 
-	var eDot, eSq float32
-	var cDot, cSq float32
+	var lDot, lSq, eDot, eSq, cDot, cSq float32
 	for i := 0; i < n; i++ {
 		if t.Mask[i] == 0 {
 			continue
 		}
+		ld := rf.lum[i] - lMean
+		lDot += ld * t.Lum[i]
+		lSq += ld * ld
+
 		ed := rf.edge[i] - eMean
 		eDot += ed * t.Edge[i]
 		eSq += ed * ed
@@ -692,29 +806,112 @@ func matchRegionToTemplate(rf *regionFeatures, t *IconTemplate, hasRedTint bool)
 		cDot += dr*t.ChrR[i] + dg*t.ChrG[i] + db*t.ChrB[i]
 		cSq += dr*dr + dg*dg + db*db
 	}
-	if eSq < 1e-3 {
+	if lSq < 1e-3 || eSq < 1e-3 {
 		return 0
 	}
+	lumNCC := float64(lDot) / math.Sqrt(float64(lSq)*float64(t.LumNorm*t.LumNorm))
 	edgeNCC := float64(eDot) / math.Sqrt(float64(eSq)*float64(t.EdgeNorm*t.EdgeNorm))
-	if edgeNCC < 0.35 {
-		return 0
-	}
-
+	hasChroma := cSq > 1 && t.ChrNorm > 1
 	var chrSim float64
-	if cSq > 1 && t.ChrNorm > 1 {
+	if hasChroma {
 		chrSim = float64(cDot) / math.Sqrt(float64(cSq)*float64(t.ChrNorm*t.ChrNorm))
 		if chrSim < 0 {
 			chrSim = 0
 		}
-	} else {
-		// Low-chroma monochrome icon: rely mainly on edges.
-		return edgeNCC * 0.90
 	}
+	return combineChannelScores(lumNCC, edgeNCC, chrSim, hasRedTint, hasChroma)
+}
 
-	wEdge, wChr := 0.65, 0.35
-	if hasRedTint {
-		// Unaffordable red tint shifts chroma slightly; lean more on edges.
-		wEdge, wChr = 0.78, 0.22
+func scoreRegionShifted(rf *regionFeatures, t *IconTemplate, hasRedTint bool, dx, dy int) float64 {
+	w, h := rf.w, rf.h
+	var cnt float32
+	var lSum, tlSum, eSum, teSum float32
+	var crSum, cgSum, cbSum, tcrSum, tcgSum, tcbSum float32
+	for y := 0; y < h; y++ {
+		sy := y + dy
+		if sy < 0 || sy >= h {
+			continue
+		}
+		rowT := y * w
+		rowS := sy * w
+		for x := 0; x < w; x++ {
+			sx := x + dx
+			if sx < 0 || sx >= w {
+				continue
+			}
+			ti := rowT + x
+			if t.Mask[ti] == 0 {
+				continue
+			}
+			si := rowS + sx
+			lSum += rf.lum[si]
+			tlSum += t.Lum[ti]
+			eSum += rf.edge[si]
+			teSum += t.Edge[ti]
+			crSum += rf.chrR[si]
+			cgSum += rf.chrG[si]
+			cbSum += rf.chrB[si]
+			tcrSum += t.ChrR[ti]
+			tcgSum += t.ChrG[ti]
+			tcbSum += t.ChrB[ti]
+			cnt++
+		}
 	}
-	return wEdge*edgeNCC + wChr*chrSim
+	if cnt < 20 {
+		return 0
+	}
+	lm, tlm := lSum/cnt, tlSum/cnt
+	em, tem := eSum/cnt, teSum/cnt
+	crm, cgm, cbm := crSum/cnt, cgSum/cnt, cbSum/cnt
+	tcrm, tcgm, tcbm := tcrSum/cnt, tcgSum/cnt, tcbSum/cnt
+
+	var lDot, lSq, tlSq, eDot, eSq, teSq, cDot, cSq, tcSq float32
+	for y := 0; y < h; y++ {
+		sy := y + dy
+		if sy < 0 || sy >= h {
+			continue
+		}
+		rowT := y * w
+		rowS := sy * w
+		for x := 0; x < w; x++ {
+			sx := x + dx
+			if sx < 0 || sx >= w {
+				continue
+			}
+			ti := rowT + x
+			if t.Mask[ti] == 0 {
+				continue
+			}
+			si := rowS + sx
+			ld, tld := rf.lum[si]-lm, t.Lum[ti]-tlm
+			lDot += ld * tld
+			lSq += ld * ld
+			tlSq += tld * tld
+
+			ed, ted := rf.edge[si]-em, t.Edge[ti]-tem
+			eDot += ed * ted
+			eSq += ed * ed
+			teSq += ted * ted
+
+			dr, dg, db := rf.chrR[si]-crm, rf.chrG[si]-cgm, rf.chrB[si]-cbm
+			tdr, tdg, tdb := t.ChrR[ti]-tcrm, t.ChrG[ti]-tcgm, t.ChrB[ti]-tcbm
+			cDot += dr*tdr + dg*tdg + db*tdb
+			cSq += dr*dr + dg*dg + db*db
+			tcSq += tdr*tdr + tdg*tdg + tdb*tdb
+		}
+	}
+	if lSq < 1e-3 || tlSq < 1e-3 || eSq < 1e-3 || teSq < 1e-3 {
+		return 0
+	}
+	lumNCC := float64(lDot) / math.Sqrt(float64(lSq)*float64(tlSq))
+	edgeNCC := float64(eDot) / math.Sqrt(float64(eSq)*float64(teSq))
+	hasChroma := cSq > 1 && tcSq > 1
+	var chrSim float64
+	if hasChroma {
+		chrSim = float64(cDot) / math.Sqrt(float64(cSq)*float64(tcSq))
+		if chrSim < 0 {
+			chrSim = 0
+		}
+	}
+	return combineChannelScores(lumNCC, edgeNCC, chrSim, hasRedTint, hasChroma)
 }
