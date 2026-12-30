@@ -71,7 +71,7 @@ jobs:
 
           ## Verify your download
 
-          `vaalue.exe` is **not code-signed**, so Windows SmartScreen or antivirus software may warn you about an unknown publisher. Releases are built from the public source by GitHub Actions, and you can also [build it from source](https://github.com/__REPO__/blob/__TAG__/README.md).
+          `vaalue.exe` is **not code-signed**, so Windows SmartScreen or antivirus software may warn you about an unknown publisher. Releases are built from the source code in this repository by GitHub Actions, and you can also [build it from source](https://github.com/__REPO__/blob/__TAG__/README.md).
 
           To check that your download matches the published checksum, run this in PowerShell in the same folder and compare the hash with `vaalue.exe.sha256`:
 
