@@ -25,13 +25,68 @@ func TestCleanMarkup(t *testing.T) {
 }
 
 func TestPropertyFormat(t *testing.T) {
-	p := Property{Name: "[Physical] Damage", Values: [][]interface{}{{"55-91", float64(0)}}}
-	if got, want := p.Format(), "Physical Damage: 55-91"; got != want {
-		t.Errorf("Format() = %q, want %q", got, want)
+	cases := []struct {
+		name string
+		prop Property
+		want string
+	}{
+		{
+			name: "no placeholders single value",
+			prop: Property{Name: "[Physical] Damage", Values: [][]interface{}{{"55-91", float64(0)}}},
+			want: "Physical Damage: 55-91",
+		},
+		{
+			name: "no placeholders multiple values",
+			prop: Property{Name: "Elemental Damage", Values: [][]interface{}{{"10-20", float64(4)}, {"5-15", float64(5)}}},
+			want: "Elemental Damage: 10-20, 5-15",
+		},
+		{
+			name: "category header without values",
+			prop: Property{Name: "[Quarterstaff]"},
+			want: "",
+		},
+		{
+			name: "one placeholder",
+			prop: Property{Name: "Lasts {0} Second", Values: [][]interface{}{{"1", float64(0)}}},
+			want: "Lasts 1 Second",
+		},
+		{
+			name: "one placeholder zero value",
+			prop: Property{Name: "Currently has {0} Charges", Values: [][]interface{}{{"0", float64(0)}}},
+			want: "Currently has 0 Charges",
+		},
+		{
+			name: "two placeholders",
+			prop: Property{Name: "Consumes {0} of {1} Charges on use", Values: [][]interface{}{{"80", float64(0)}, {"80", float64(0)}}},
+			want: "Consumes 80 of 80 Charges on use",
+		},
+		{
+			name: "two placeholders distinct order and markup",
+			prop: Property{Name: "Uses {1} of {0} [Charges]", Values: [][]interface{}{{"80", float64(0)}, {"20", float64(0)}}},
+			want: "Uses 20 of 80 Charges",
+		},
+		{
+			name: "placeholder with no values",
+			prop: Property{Name: "Lasts {0} Second"},
+			want: "",
+		},
+		{
+			name: "placeholder with missing second value",
+			prop: Property{Name: "Consumes {0} of {1} Charges on use", Values: [][]interface{}{{"80", float64(0)}}},
+			want: "Consumes 80 of {1} Charges on use",
+		},
+		{
+			name: "placeholder with empty first value preserves index",
+			prop: Property{Name: "Consumes {0} of {1} Charges on use", Values: [][]interface{}{{"", float64(0)}, {"80", float64(0)}}},
+			want: "Consumes {0} of 80 Charges on use",
+		},
 	}
-	// Value-less category header is skipped.
-	if got := (Property{Name: "[Quarterstaff]"}).Format(); got != "" {
-		t.Errorf("expected empty for category header, got %q", got)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.prop.Format(); got != tc.want {
+				t.Errorf("Format() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
