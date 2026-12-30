@@ -32,13 +32,17 @@ type Service struct {
 	lastErr      string
 	lastSyncFail time.Time
 	showing      bool
-	lastFP      uint64
-	lastGrid    GridRect
-	lastOriginX int
-	lastOriginY int
-	ctx         context.Context
-	cancel      context.CancelFunc
-	wg          sync.WaitGroup
+	lastSig      GridSignature
+	lastGrid     GridRect
+	lastOriginX  int
+	lastOriginY  int
+	lastMatched  []MatchedItem
+	lastBadges   []Badge
+	missCount    int
+	rerollTicks  int
+	ctx          context.Context
+	cancel       context.CancelFunc
+	wg           sync.WaitGroup
 }
 
 // NewService constructs a Ritual overlay service storing cached catalog JSON
@@ -250,22 +254,60 @@ func (s *Service) watchLoop(ctx context.Context) {
 	}
 }
 
+const (
+	// missTicksToHide requires two consecutive failed FAVOURS detections before
+	// hiding prices, preventing single-frame glitches or brief tooltip overlap
+	// over the header from causing flicker.
+	missTicksToHide = 2
+	// maxCursorDiffCells tolerates mouse cursor movement (1–2 cells) without
+	// triggering a rescan or hiding prices.
+	maxCursorDiffCells = 2
+)
+
 func (s *Service) verifyStillOpen() {
 	img, _, _, ok := CaptureForegroundClient()
 	if !ok {
-		s.hide()
+		s.recordMiss()
 		return
 	}
 	grid, _, found := FindFavoursGrid(img)
 	if !found {
-		s.hide()
+		s.recordMiss()
 		return
 	}
-	fp := GridFingerprint(img, grid)
+	sig := ComputeGridSignature(img, grid)
 	s.mu.Lock()
-	changed := fp != s.lastFP
+	s.missCount = 0
+	lastSig := s.lastSig
+	lastMatched := s.lastMatched
 	s.mu.Unlock()
-	if changed {
+
+	if len(lastMatched) == 0 {
+		return
+	}
+	changedItems, totalItems := MatchedItemsChanged(lastSig, sig, lastMatched)
+	rerolled := (totalItems == 1 && changedItems == 1) || (totalItems >= 2 && changedItems >= 2 && changedItems*100 >= totalItems*60)
+	if rerolled {
+		s.mu.Lock()
+		s.rerollTicks++
+		ticks := s.rerollTicks
+		s.mu.Unlock()
+		if ticks >= missTicksToHide {
+			s.hide()
+		}
+		return
+	}
+	s.mu.Lock()
+	s.rerollTicks = 0
+	s.mu.Unlock()
+}
+
+func (s *Service) recordMiss() {
+	s.mu.Lock()
+	s.missCount++
+	misses := s.missCount
+	s.mu.Unlock()
+	if misses >= missTicksToHide {
 		s.hide()
 	}
 }
@@ -273,23 +315,39 @@ func (s *Service) verifyStillOpen() {
 func (s *Service) scanOnce(manual bool) {
 	img, ox, oy, ok := CaptureForegroundClient()
 	if !ok {
-		s.hide()
+		if manual {
+			s.hide()
+		} else {
+			s.recordMiss()
+		}
 		return
 	}
 	grid, score, found := FindFavoursGrid(img)
 	if !found {
-		s.hide()
+		if manual {
+			s.hide()
+		} else {
+			s.recordMiss()
+		}
 		return
 	}
-	fp := GridFingerprint(img, grid)
+	sig := ComputeGridSignature(img, grid)
 
 	s.mu.Lock()
-	if !manual && s.showing && fp == s.lastFP && ox == s.lastOriginX && oy == s.lastOriginY {
-		s.mu.Unlock()
-		return
+	s.missCount = 0
+	if !manual && s.showing && ox == s.lastOriginX && oy == s.lastOriginY {
+		if SignatureDiffCells(s.lastSig, sig) <= maxCursorDiffCells {
+			s.mu.Unlock()
+			return
+		}
 	}
 	cat := s.cat
 	opts := s.opts
+	wasShowing := s.showing
+	prevMatched := s.lastMatched
+	prevBadges := s.lastBadges
+	prevOriginX, prevOriginY := s.lastOriginX, s.lastOriginY
+	prevGrid := s.lastGrid
 	s.mu.Unlock()
 	if cat == nil {
 		return
@@ -305,11 +363,54 @@ func (s *Service) scanOnce(manual bool) {
 	}
 
 	matched := ScanGridItems(img, grid, cat)
+
+	// When auto-detect rescans because a hover tooltip covered part of the grid,
+	// preserve previously matched items whose cells are still occupied (not bought)
+	// as long as the grid did not genuinely reroll.
+	if !manual && wasShowing && len(prevMatched) > 0 {
+		cells := inspectCells(img, grid)
+		matched = reconcileHoverOcclusion(prevMatched, matched, cells)
+	}
+
 	exPerDiv := cat.ExaltPerDiv
 	if exPerDiv <= 0 {
 		exPerDiv = 100
 	}
 
+	badges := buildBadges(matched, opts, exPerDiv)
+	gx := ox + int(math.Round(grid.X))
+	gy := oy + int(math.Round(grid.Y))
+	gw := int(math.Round(grid.Width()))
+	gh := int(math.Round(grid.Height()))
+
+	if len(badges) == 0 {
+		s.hide()
+		return
+	}
+
+	sameGeom := wasShowing && ox == prevOriginX && oy == prevOriginY &&
+		int(math.Round(prevGrid.X)) == int(math.Round(grid.X)) &&
+		int(math.Round(prevGrid.Y)) == int(math.Round(grid.Y)) &&
+		int(math.Round(prevGrid.Width())) == gw &&
+		int(math.Round(prevGrid.Height())) == gh
+	if manual || !sameGeom || !badgesEqual(prevBadges, badges) {
+		s.overlay.ShowPositions(gx, gy, gw, gh, badges)
+		log.Printf("ritual scan: header=%.2f grid=(%.0f,%.0f %.1fx%.1f) matched=%d", score, grid.X, grid.Y, grid.CellW, grid.CellH, len(badges))
+	}
+
+	s.mu.Lock()
+	s.showing = true
+	s.rerollTicks = 0
+	s.lastSig = sig
+	s.lastGrid = grid
+	s.lastOriginX = ox
+	s.lastOriginY = oy
+	s.lastMatched = matched
+	s.lastBadges = badges
+	s.mu.Unlock()
+}
+
+func buildBadges(matched []MatchedItem, opts Options, exPerDiv float64) []Badge {
 	badges := make([]Badge, 0, len(matched))
 	for _, m := range matched {
 		dim := opts.DimEnabled && opts.DimBelowEx > 0 && m.PriceEx > 0 && m.PriceEx < opts.DimBelowEx
@@ -325,33 +426,98 @@ func (s *Service) scanOnce(manual bool) {
 			Ambiguous: m.Ambiguous,
 		})
 	}
+	return badges
+}
 
-	gx := ox + int(math.Round(grid.X))
-	gy := oy + int(math.Round(grid.Y))
-	gw := int(math.Round(grid.Width()))
-	gh := int(math.Round(grid.Height()))
-
-	if len(badges) == 0 {
-		s.hide()
-		return
+func badgesEqual(a, b []Badge) bool {
+	if len(a) != len(b) {
+		return false
 	}
-	s.overlay.ShowPositions(gx, gy, gw, gh, badges)
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
 
-	s.mu.Lock()
-	s.showing = true
-	s.lastFP = fp
-	s.lastGrid = grid
-	s.lastOriginX = ox
-	s.lastOriginY = oy
-	s.mu.Unlock()
-	log.Printf("ritual scan: header=%.2f grid=(%.0f,%.0f %.1fx%.1f) matched=%d", score, grid.X, grid.Y, grid.CellW, grid.CellH, len(badges))
+// reconcileHoverOcclusion distinguishes a hover tooltip covering part of the
+// grid from a real Favours reroll or item purchase.
+// If any newly matched item differs from prev (reroll) or most previous items
+// disappeared, current is returned unchanged. Otherwise, previously matched
+// items whose cells are still occupied (occluded by a tooltip) are kept.
+func reconcileHoverOcclusion(prev, current []MatchedItem, cells [gridRows][gridCols]cellInfo) []MatchedItem {
+	type itemKey struct {
+		col, row, w, h int
+		name           string
+	}
+	prevMap := make(map[itemKey]MatchedItem, len(prev))
+	for _, it := range prev {
+		prevMap[itemKey{it.Col, it.Row, it.CellW, it.CellH, it.Name}] = it
+	}
+
+	// If any new item appeared that wasn't in prev at the same slot, the grid
+	// rerolled (or gained newly uncovered items); accept current directly.
+	keptCount := 0
+	for _, it := range current {
+		if _, ok := prevMap[itemKey{it.Col, it.Row, it.CellW, it.CellH, it.Name}]; ok {
+			keptCount++
+		} else {
+			return current
+		}
+	}
+	// If fewer than 40% of previous items are still matched, treat as a reroll.
+	if len(prev) >= 2 && keptCount*100 < len(prev)*40 {
+		return current
+	}
+
+	// Build occupancy of current matches so we never overlap them.
+	used := [gridRows][gridCols]bool{}
+	for _, it := range current {
+		for dy := 0; dy < it.CellH; dy++ {
+			for dx := 0; dx < it.CellW; dx++ {
+				if it.Row+dy < gridRows && it.Col+dx < gridCols {
+					used[it.Row+dy][it.Col+dx] = true
+				}
+			}
+		}
+	}
+
+	merged := make([]MatchedItem, len(current), len(prev))
+	copy(merged, current)
+	for _, it := range prev {
+		overlap := false
+		allEmpty := true
+		for dy := 0; dy < it.CellH; dy++ {
+			for dx := 0; dx < it.CellW; dx++ {
+				r, c := it.Row+dy, it.Col+dx
+				if r < gridRows && c < gridCols {
+					if used[r][c] {
+						overlap = true
+					}
+					if cells[r][c].occupied {
+						allEmpty = false
+					}
+				}
+			}
+		}
+		// Keep occluded items (cells still occupied by tooltip), drop bought items (allEmpty).
+		if !overlap && !allEmpty {
+			merged = append(merged, it)
+		}
+	}
+	return merged
 }
 
 func (s *Service) hide() {
 	s.mu.Lock()
 	was := s.showing
 	s.showing = false
-	s.lastFP = 0
+	s.lastSig = GridSignature{}
+	s.lastMatched = nil
+	s.lastBadges = nil
+	s.missCount = 0
+	s.rerollTicks = 0
 	s.mu.Unlock()
 	if was && s.overlay != nil {
 		s.overlay.Hide()

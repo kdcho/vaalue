@@ -9,13 +9,13 @@ const (
 	favoursTmplW     = 75
 	favoursTmplH     = 15
 
-	// Exact measured 12x9 grid geometry relative to template center at favoursRefHeight.
+	// Exact measured 12x10 grid geometry relative to template center at favoursRefHeight.
 	favoursRelGridLeft = -247.0 / favoursRefHeight // (492 - 739) / 837
 	favoursRelGridTop  = 87.0 / favoursRefHeight   // (206 - 119) / 837
 	favoursRelCellSize = 40.903 / favoursRefHeight // ~52.8px at 1080p, ~70.4px at 1440p
 
 	gridCols = 12
-	gridRows = 9
+	gridRows = 10
 )
 
 var favoursTmplGray = []uint8{

@@ -22,27 +22,67 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check frontend JS syntax
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --check internal/gui/frontend/app.js
+          node --check internal/gui/frontend/pricecheck.js
+          node --check internal/gui/frontend/segments.js
+          node --check internal/gui/frontend/setup.js
+
+      - name: Run go vet
+        run: go vet ./...
+
       - name: Run tests
         run: go test ./...
 
-      - name: Build and package Windows release
+      - name: Build Windows binary and checksum
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
-          $stage = "dist/package"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          go build -tags "desktop,production" -ldflags "-H windowsgui" -o "$stage/vaalue.exe" ./cmd/vaalue
-          Copy-Item config.example.toml, README.md, LICENSE -Destination $stage
-          $zip = "dist/Vaalue-$tag-windows-amd64.zip"
-          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
-          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  Vaalue-$tag-windows-amd64.zip" | Out-File -FilePath "$zip.sha256" -Encoding ascii
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          go build -tags "desktop,production" -ldflags "-H windowsgui" -o dist/vaalue.exe ./cmd/vaalue
+          $hash = (Get-FileHash -Path dist/vaalue.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  vaalue.exe" | Set-Content -Path dist/vaalue.exe.sha256 -Encoding ascii
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
-          $zip = "dist/Vaalue-$tag-windows-amd64.zip"
-          gh release create $tag $zip "$zip.sha256" --generate-notes --title "Vaalue $tag"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = $env:RELEASE_TAG
+          $repo = $env:GITHUB_REPOSITORY
+          $notes = @'
+          ## Getting started
+
+          1. Download `vaalue.exe` below.
+          2. Put it in its own folder, for example `Documents\Vaalue`. Vaalue saves its settings next to the `.exe`, so avoid `Program Files`.
+          3. Start `vaalue.exe`. A short first-start setup opens automatically.
+
+          Requires Windows 10 or 11 (with the Microsoft Edge WebView2 runtime) and Path of Exile 2 in **Borderless Windowed** or **Windowed** mode.
+
+          ## Verify your download
+
+          `vaalue.exe` is **not code-signed**, so Windows SmartScreen or antivirus software may warn you about an unknown publisher. Releases are built from the public source by GitHub Actions, and you can also [build it from source](https://github.com/__REPO__/blob/__TAG__/README.md).
+
+          To check that your download matches the published checksum, run this in PowerShell in the same folder and compare the hash with `vaalue.exe.sha256`:
+
+          ```powershell
+          Get-FileHash .\vaalue.exe -Algorithm SHA256
+          ```
+
+          ## Source and license
+
+          - **Source code:** [`__TAG__`](https://github.com/__REPO__/tree/__TAG__)
+          - **License:** [PolyForm Noncommercial License 1.0.0](https://github.com/__REPO__/blob/__TAG__/LICENSE) (Required Notice: Copyright 2026 kdcho, https://github.com/__REPO__)
+          '@.Replace('__TAG__', $tag).Replace('__REPO__', $repo)
+          $notes | Set-Content -Path dist/release-notes.md -Encoding utf8NoBOM
+          gh release create $tag dist/vaalue.exe dist/vaalue.exe.sha256 --title "Vaalue $tag" --notes-file dist/release-notes.md --generate-notes

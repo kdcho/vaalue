@@ -4,6 +4,7 @@ package ritual
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"runtime"
 	"sync"
@@ -16,12 +17,13 @@ import (
 var (
 	ovKernel32 = windows.NewLazySystemDLL("kernel32.dll")
 
-	pRegisterClassExW     = rtUser32.NewProc("RegisterClassExW")
-	pCreateWindowExW      = rtUser32.NewProc("CreateWindowExW")
-	pDefWindowProcW       = rtUser32.NewProc("DefWindowProcW")
-	pShowWindow           = rtUser32.NewProc("ShowWindow")
-	pSetWindowPos         = rtUser32.NewProc("SetWindowPos")
-	pUpdateLayeredWindow  = rtUser32.NewProc("UpdateLayeredWindow")
+	pRegisterClassExW         = rtUser32.NewProc("RegisterClassExW")
+	pCreateWindowExW          = rtUser32.NewProc("CreateWindowExW")
+	pDefWindowProcW           = rtUser32.NewProc("DefWindowProcW")
+	pShowWindow               = rtUser32.NewProc("ShowWindow")
+	pSetWindowPos             = rtUser32.NewProc("SetWindowPos")
+	pSetWindowDisplayAffinity = rtUser32.NewProc("SetWindowDisplayAffinity")
+	pUpdateLayeredWindow      = rtUser32.NewProc("UpdateLayeredWindow")
 	pGetMessageW          = rtUser32.NewProc("GetMessageW")
 	pTranslateMessage     = rtUser32.NewProc("TranslateMessage")
 	pDispatchMessageW     = rtUser32.NewProc("DispatchMessageW")
@@ -51,8 +53,9 @@ const (
 
 	swHide           = 0
 	swShowNoActivate = 4
-	swpNoActivate    = 0x0010
-	swpShowWindow    = 0x0040
+	swpNoActivate         = 0x0010
+	swpShowWindow         = 0x0040
+	wdaExcludeFromCapture = 0x00000011
 
 	wmDestroy = 0x0002
 	wmApp     = 0x8000
@@ -233,6 +236,11 @@ func (o *Overlay) run() {
 	if hwnd == 0 {
 		o.ready <- fmt.Errorf("CreateWindowExW failed: %v", err)
 		return
+	}
+	// Exclude the overlay from DWM/BitBlt desktop captures (Windows 10 2004+)
+	// so repeated Ritual scans never capture our own price badges and oscillate.
+	if ok, _, affErr := pSetWindowDisplayAffinity.Call(hwnd, wdaExcludeFromCapture); ok == 0 {
+		log.Printf("ritual overlay: SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE) failed: %v", affErr)
 	}
 	o.mu.Lock()
 	o.hwnd = hwnd
