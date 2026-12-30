@@ -167,7 +167,7 @@ Settings, history and logs stay on your PC.
 <details>
 <summary><b>Windows or my antivirus warns me about the file. Is it a virus?</b></summary>
 
-New programs without a code signature often trigger warnings, and apps with global hotkeys and overlays can look suspicious to scanners. You don't have to take our word for it: the code is public, releases are built from it by GitHub Actions, and you can [build it yourself](#option-2-build-it-yourself).
+New programs without a code signature often trigger warnings, and apps with global hotkeys and overlays can look suspicious to scanners. You don't have to take our word for it: you can read all of the code here, releases are built from it by GitHub Actions, and you can [build it yourself](#option-2-build-it-yourself).
 
 </details>
 
