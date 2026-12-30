@@ -37,7 +37,7 @@ const (
 	maxIconBytes      = 2 << 20
 	maxDigestBytes    = 32 << 20
 	iconDownloadConc  = 6
-	unitSamplePx      = 20 // pixels per inventory cell in template space
+	unitSamplePx      = 24 // pixels per inventory cell in template space
 )
 
 var (
@@ -76,9 +76,11 @@ type IconTemplate struct {
 	Width  int
 	Height int
 	// Mask is 1 inside foreground item pixels (alpha > 128), excluding top-left
-	// stack count zone on 1x1 items.
+	// stack count zone on 1x1 items and bottom-right deferred-icon corner.
 	Mask     []uint8
-	Edge     []float32 // normalized Sobel gradient magnitude on masked pixels
+	Lum      []float32 // mean-centered luminance on masked pixels
+	LumNorm  float32
+	Edge     []float32 // mean-centered Sobel gradient magnitude on masked pixels
 	EdgeNorm float32
 	ChrR     []float32 // mean-centered chroma channels (R-lum, G-lum, B-lum)
 	ChrG     []float32
@@ -539,15 +541,16 @@ func inferFootprint(rawURL string, pxW, pxH int) (int, int) {
 	return w, h
 }
 
-// buildIconTemplate resizes src into (cellW*unitSamplePx, cellH*unitSamplePx) and
-// computes alpha-masked Sobel edge magnitude and tint-invariant chroma features.
+// buildIconTemplate fits src proportionally centered into (cellW*unitSamplePx,
+// cellH*unitSamplePx) and computes alpha-masked luminance, Sobel edge magnitude,
+// and tint-invariant chroma features.
 func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []CatalogItem) (*IconTemplate, bool) {
 	if cellW < 1 || cellW > 4 || cellH < 1 || cellH > 4 {
 		return nil, false
 	}
 	tw := cellW * unitSamplePx
 	th := cellH * unitSamplePx
-	dst := resizeRGBA(src, tw, th)
+	dst := fitCenterAreaResize(src, tw, th)
 
 	n := tw * th
 	mask := make([]uint8, n)
@@ -557,10 +560,13 @@ func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []Ca
 	bArr := make([]float32, n)
 	activeCount := 0
 
-	// On 1x1 items, exclude the top-left corner where PoE2 draws stack counts.
-	excludeCorner := cellW == 1 && cellH == 1
-	cornerW := int(float64(tw) * 0.30)
-	cornerH := int(float64(th) * 0.28)
+	// Exclude the top-left stack-count corner on 1x1 items and the bottom-right
+	// deferred-item Ritual badge corner on all items.
+	excludeTL := cellW == 1 && cellH == 1
+	tlW := int(math.Round(float64(unitSamplePx) * 0.33))
+	tlH := int(math.Round(float64(unitSamplePx) * 0.30))
+	brX := tw - int(math.Round(float64(unitSamplePx)*0.40))
+	brY := th - int(math.Round(float64(unitSamplePx)*0.40))
 
 	for y := 0; y < th; y++ {
 		for x := 0; x < tw; x++ {
@@ -574,7 +580,7 @@ func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []Ca
 			rArr[idx] = r
 			gArr[idx] = g
 			bArr[idx] = b
-			if a > 128 && !(excludeCorner && x < cornerW && y < cornerH) {
+			if a > 128 && !(excludeTL && x < tlW && y < tlH) && !(x >= brX && y >= brY) {
 				mask[idx] = 1
 				activeCount++
 			}
@@ -585,7 +591,7 @@ func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []Ca
 	}
 
 	edge := make([]float32, n)
-	var edgeMean float32
+	var edgeMean, lumMean float32
 	for y := 1; y < th-1; y++ {
 		for x := 1; x < tw-1; x++ {
 			idx := y*tw + x
@@ -602,14 +608,25 @@ func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []Ca
 			edgeMean += mag
 		}
 	}
+	for i := 0; i < n; i++ {
+		if mask[i] != 0 {
+			lumMean += lum[i]
+		}
+	}
 	edgeMean /= float32(activeCount)
+	lumMean /= float32(activeCount)
 
-	var edgeSq float32
+	lumCentered := make([]float32, n)
+	var lumSq, edgeSq float32
 	var meanCR, meanCG, meanCB float32
 	for i := 0; i < n; i++ {
 		if mask[i] == 0 {
 			continue
 		}
+		ld := lum[i] - lumMean
+		lumCentered[i] = ld
+		lumSq += ld * ld
+
 		edge[i] -= edgeMean
 		edgeSq += edge[i] * edge[i]
 		meanCR += rArr[i] - lum[i]
@@ -675,6 +692,8 @@ func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []Ca
 		Width:    tw,
 		Height:   th,
 		Mask:     mask,
+		Lum:      lumCentered,
+		LumNorm:  float32(math.Sqrt(float64(lumSq))),
 		Edge:     edge,
 		EdgeNorm: float32(math.Sqrt(float64(edgeSq))),
 		ChrR:     chrR,
@@ -688,6 +707,89 @@ func buildIconTemplate(key string, src image.Image, cellW, cellH int, items []Ca
 		MaxDiv:   maxDiv,
 		IsUnique: allUnique,
 	}, true
+}
+
+// fitCenterAreaResize fits src proportionally centered inside (tw, th) using
+// box-averaged downsampling (or bilinear upsampling), matching how PoE2 renders
+// aspect-mismatched sprites (such as 94x94 Foci inside 2x3 slots or 47x189
+// Quarterstaves inside 2x4 slots) without stretching.
+func fitCenterAreaResize(src image.Image, tw, th int) *image.RGBA {
+	sb := src.Bounds()
+	sw, sh := sb.Dx(), sb.Dy()
+	if sw <= 0 || sh <= 0 {
+		return image.NewRGBA(image.Rect(0, 0, tw, th))
+	}
+	scale := math.Min(float64(tw)/float64(sw), float64(th)/float64(sh))
+	fw := int(math.Round(float64(sw) * scale))
+	fh := int(math.Round(float64(sh) * scale))
+	if fw < 1 {
+		fw = 1
+	} else if fw > tw {
+		fw = tw
+	}
+	if fh < 1 {
+		fh = 1
+	} else if fh > th {
+		fh = th
+	}
+	var fitted *image.RGBA
+	if sw >= fw && sh >= fh {
+		fitted = areaResizeRGBA(src, fw, fh)
+	} else {
+		fitted = resizeRGBA(src, fw, fh)
+	}
+	if fw == tw && fh == th {
+		return fitted
+	}
+	out := image.NewRGBA(image.Rect(0, 0, tw, th))
+	ox := (tw - fw) / 2
+	oy := (th - fh) / 2
+	draw.Draw(out, image.Rect(ox, oy, ox+fw, oy+fh), fitted, image.Point{}, draw.Src)
+	return out
+}
+
+// areaResizeRGBA downsamples src into (tw, th) via box averaging per output pixel
+// to avoid high-frequency aliasing on fine item art.
+func areaResizeRGBA(src image.Image, tw, th int) *image.RGBA {
+	sb := src.Bounds()
+	sw, sh := sb.Dx(), sb.Dy()
+	rgba := image.NewRGBA(image.Rect(0, 0, sw, sh))
+	draw.Draw(rgba, rgba.Bounds(), src, sb.Min, draw.Src)
+	out := image.NewRGBA(image.Rect(0, 0, tw, th))
+	for y := 0; y < th; y++ {
+		sy0 := y * sh / th
+		sy1 := (y + 1) * sh / th
+		if sy1 <= sy0 {
+			sy1 = sy0 + 1
+		}
+		for x := 0; x < tw; x++ {
+			sx0 := x * sw / tw
+			sx1 := (x + 1) * sw / tw
+			if sx1 <= sx0 {
+				sx1 = sx0 + 1
+			}
+			var sr, sg, sbv, sa, cnt int
+			for yy := sy0; yy < sy1 && yy < sh; yy++ {
+				rowOff := yy * rgba.Stride
+				for xx := sx0; xx < sx1 && xx < sw; xx++ {
+					off := rowOff + xx*4
+					sr += int(rgba.Pix[off])
+					sg += int(rgba.Pix[off+1])
+					sbv += int(rgba.Pix[off+2])
+					sa += int(rgba.Pix[off+3])
+					cnt++
+				}
+			}
+			od := out.PixOffset(x, y)
+			if cnt > 0 {
+				out.Pix[od] = uint8(sr / cnt)
+				out.Pix[od+1] = uint8(sg / cnt)
+				out.Pix[od+2] = uint8(sbv / cnt)
+				out.Pix[od+3] = uint8(sa / cnt)
+			}
+		}
+	}
+	return out
 }
 
 // resizeRGBA performs bilinear resampling into a fresh NRGBA-compatible RGBA image.
