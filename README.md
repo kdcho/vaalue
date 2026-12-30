@@ -48,6 +48,8 @@ Unique items are searched right away. For everything else you choose the filters
 
 Open the Ritual Favours window and press `F6`. Vaalue puts a price on each currency item, omen and unique, and dims the cheap ones.
 
+<img src="docs/images/ritual-prices.png" alt="Ritual Favours window with a price on every item" width="560">
+
 ### Check items in the main window
 
 Paste an item's text into the **Price Check** tab to check it outside the game. The session history keeps the items you checked before.
@@ -71,7 +73,7 @@ Choose between four visual styles, each in dark and light. Vaal in dark mode is 
 | **Glass** | <img src="docs/images/styles/glass-dark.png" alt="Glass style in dark mode" width="360"> | <img src="docs/images/styles/glass-light.png" alt="Glass style in light mode" width="360"> |
 | **Quiet** | <img src="docs/images/styles/quiet-dark.png" alt="Quiet style in dark mode" width="360"> | <img src="docs/images/styles/quiet-light.png" alt="Quiet style in light mode" width="360"> |
 
-<sub>The screenshots show the real interface with example data.</sub>
+<sub>The main window screenshots use example data. In the Ritual screenshot, the prices from Vaalue's scan were added afterwards, because the overlay doesn't appear in screen captures. Seller names are removed.</sub>
 
 ## Install
 
