@@ -189,19 +189,36 @@ var markupRe = regexp.MustCompile(`\[(?:[^\[\]|]+\|)?([^\[\]|]+)\]`)
 // CleanMarkup strips PoE2's "[Internal|Display]"/"[Display]" markup down to display text.
 func CleanMarkup(s string) string { return markupRe.ReplaceAllString(s, "$1") }
 
-// Format renders a property as "Name: v1, v2", or "" for value-less category headers.
+// propPlaceholderRe matches PoE2 positional property placeholders like "{0}" and "{1}".
+var propPlaceholderRe = regexp.MustCompile(`\{(\d+)\}`)
+
+// Format renders a property line for display. When Name contains positional
+// placeholders like "{0}" or "{1}" (e.g. charms and flasks), each placeholder
+// is substituted with the corresponding entry from Values. Otherwise it renders
+// "Name: v1, v2". Value-less category headers (e.g. "[Quarterstaff]") return "".
 func (p Property) Format() string {
 	name := CleanMarkup(p.Name)
+	rawVals := make([]string, len(p.Values))
 	var vals []string
-	for _, v := range p.Values {
+	for i, v := range p.Values {
 		if len(v) > 0 {
 			if s, ok := v[0].(string); ok && s != "" {
+				rawVals[i] = s
 				vals = append(vals, s)
 			}
 		}
 	}
 	if len(vals) == 0 {
 		return ""
+	}
+	if propPlaceholderRe.MatchString(name) {
+		return propPlaceholderRe.ReplaceAllStringFunc(name, func(match string) string {
+			idx, err := strconv.Atoi(match[1 : len(match)-1])
+			if err != nil || idx < 0 || idx >= len(rawVals) || rawVals[idx] == "" {
+				return match
+			}
+			return rawVals[idx]
+		})
 	}
 	return name + ": " + strings.Join(vals, ", ")
 }
