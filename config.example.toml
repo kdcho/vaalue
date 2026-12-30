@@ -17,6 +17,8 @@ show_log_button = false
 # In-game quick /hideout hotkey (PoE2 focused only; sends Enter -> /hideout -> Enter).
 hideout_hotkey_enabled = true
 hideout_hotkey = "F5"
+# Set to false to see the first-start setup again on the next launch.
+setup_done = false
 
 # Integrated PoE2 Price Checker & interactive in-game overlay.
 [pricecheck]

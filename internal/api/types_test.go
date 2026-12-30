@@ -18,8 +18,8 @@ func TestCleanMarkup(t *testing.T) {
 		"no markup here":                                                                        "no markup here",
 	}
 	for in, want := range cases {
-		if got := cleanMarkup(in); got != want {
-			t.Errorf("cleanMarkup(%q) = %q, want %q", in, got, want)
+		if got := CleanMarkup(in); got != want {
+			t.Errorf("CleanMarkup(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

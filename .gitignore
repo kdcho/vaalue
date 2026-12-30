@@ -20,6 +20,9 @@ ritual_catalog.json
 trade_site_rates.json
 ritual_icons/
 
+# Temporary files, like UI preview screenshots
+/.tmp/
+
 # Go
 *.test
 *.out

@@ -20,6 +20,9 @@ func TestLoadOrCreateDefault(t *testing.T) {
 	if cfg.PriceCheck.EffectiveHotkey() != "Ctrl+D" || cfg.Ritual.EffectiveHotkey() != "F6" {
 		t.Fatalf("unexpected hotkey defaults: pc=%q ritual=%q", cfg.PriceCheck.EffectiveHotkey(), cfg.Ritual.EffectiveHotkey())
 	}
+	if !cfg.NeedsSetup() {
+		t.Fatal("a new config must start the setup wizard")
+	}
 	if _, err := os.Stat(p); err != nil {
 		t.Fatalf("expected default config.toml on disk: %v", err)
 	}

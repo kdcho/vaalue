@@ -33,6 +33,7 @@ jobs:
           node --check internal/gui/frontend/app.js
           node --check internal/gui/frontend/pricecheck.js
           node --check internal/gui/frontend/segments.js
+          node --check internal/gui/frontend/setup.js
 
       - name: Run go vet
         run: go vet ./...

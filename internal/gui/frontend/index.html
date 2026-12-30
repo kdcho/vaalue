@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-style="poe2" data-theme="dark">
+<html lang="en" data-style="vaal" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -246,10 +246,11 @@
               <div class="field-row">
                 <div>
                   <div>Visual style</div>
-                  <div class="field-hint">Choose Obsidian, Glass, or monochrome Quiet</div>
+                  <div class="field-hint">Choose Vaal, Obsidian, Glass, or monochrome Quiet</div>
                 </div>
                 <div class="style-seg" role="radiogroup" aria-label="Visual style">
-                  <button type="button" class="style-seg-btn active" role="radio" aria-checked="true" data-style-choice="poe2">Obsidian</button>
+                  <button type="button" class="style-seg-btn active" role="radio" aria-checked="true" data-style-choice="vaal">Vaal</button>
+                  <button type="button" class="style-seg-btn" role="radio" aria-checked="false" data-style-choice="poe2">Obsidian</button>
                   <button type="button" class="style-seg-btn" role="radio" aria-checked="false" data-style-choice="apple">Glass</button>
                   <button type="button" class="style-seg-btn" role="radio" aria-checked="false" data-style-choice="clean">Quiet</button>
                 </div>
@@ -314,12 +315,19 @@
 
               <div class="settings-live-box">
                 <div>
+                  <div class="settings-live-title">First-start setup</div>
+                  <div class="field-hint">Go through the theme, hotkeys and price checker choices again</div>
+                </div>
+                <button type="button" id="btn-run-setup" class="btn btn-subtle">Run setup</button>
+              </div>
+              <div class="settings-live-box">
+                <div>
                   <div class="settings-live-title">Config File Actions</div>
-                  <div class="field-hint">Runs immediately on your local <code>config.toml</code></div>
+                  <div class="field-hint">Runs immediately on your local config file</div>
                 </div>
                 <div class="btn-row">
-                  <button type="button" id="btn-set-open-toml" class="btn btn-subtle">Open config.toml</button>
-                  <button type="button" id="btn-set-reload" class="btn btn-subtle">Reload config.toml</button>
+                  <button type="button" id="btn-set-open-toml" class="btn btn-subtle">Open config</button>
+                  <button type="button" id="btn-set-reload" class="btn btn-subtle">Reload config</button>
                 </div>
               </div>
               </div>
@@ -484,7 +492,7 @@
               <div class="settings-live-box">
                 <div>
                   <div class="settings-live-title">Path of Exile Trade Session (Optional Sign-In)</div>
-                  <div class="field-hint">Public Guest Mode works out of the box with no login. Optional sign-in opens Windows' built-in Edge WebView2 directly to <code>pathofexile2.com</code> (GGG's OAuth API does not cover Trade Search) for higher account rate limits or private leagues. The browser title bar shows the live HTTPS URL; Vaalue never reads passwords or external browsers, never writes credentials to <code>config.toml</code>, and <strong>Log out</strong> deletes all session cookies and storage.</div>
+                  <div class="field-hint">Public Guest Mode works out of the box with no login. Optional sign-in opens Windows' built-in Edge WebView2 directly to <code>pathofexile2.com</code> (GGG's OAuth API does not cover Trade Search) for higher account rate limits or private leagues. The browser title bar shows the live HTTPS URL; Vaalue never reads passwords or external browsers, never writes credentials to your config file, and <strong>Log out</strong> deletes all session cookies and storage.</div>
                 </div>
                 <div class="btn-row">
                   <button type="button" id="btn-trade-browser" class="btn btn-gold">Sign in to Path of Exile</button>
@@ -547,8 +555,8 @@
           <div class="shortcut-row"><span>Scan Ritual Favours in PoE2</span><kbd id="help-ritual-hotkey">F6</kbd></div>
           <div class="shortcut-row"><span>Quick /hideout in PoE2</span><kbd id="help-hideout-hotkey">F5</kbd></div>
           <div class="shortcut-row"><span>Step Price Check listings &amp; compare</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
-          <div class="shortcut-row"><span>Open config.toml in editor</span><kbd>E</kbd></div>
-          <div class="shortcut-row"><span>Reload config.toml</span><kbd>R</kbd></div>
+          <div class="shortcut-row"><span>Open config in editor</span><kbd>E</kbd></div>
+          <div class="shortcut-row"><span>Reload config</span><kbd>R</kbd></div>
           <div class="shortcut-row"><span>Show / hide shortcuts</span><kbd>?</kbd></div>
           <div class="shortcut-row"><span>Close dialog</span><kbd>Esc</kbd></div>
         </div>
@@ -556,8 +564,137 @@
     </div>
   </div>
 
+  <!-- First-start Setup Wizard -->
+  <div id="setup-modal" class="modal-backdrop hidden">
+    <div class="modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="modal-header">
+        <h3 id="setup-title" tabindex="-1">Welcome to Vaalue</h3>
+        <span id="setup-progress" class="setup-progress" aria-live="polite">Step 1 of 3</span>
+      </div>
+      <div class="modal-body setup-body">
+        <section class="setup-step" data-setup-title="Welcome to Vaalue">
+          <p class="setup-lead">Pick a look. Changes show right away, and you can change everything later in Settings.</p>
+          <div class="setup-styles" role="radiogroup" aria-label="Visual style">
+            <button type="button" class="setup-style" role="radio" aria-checked="false" data-style-choice="vaal">
+              <span class="setup-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="setup-style-name">Vaal</span>
+              <span class="field-hint">Carved stone, gold and blood red</span>
+            </button>
+            <button type="button" class="setup-style" role="radio" aria-checked="false" data-style-choice="poe2">
+              <span class="setup-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="setup-style-name">Obsidian</span>
+              <span class="field-hint">Volcanic rock and cold silver</span>
+            </button>
+            <button type="button" class="setup-style" role="radio" aria-checked="false" data-style-choice="apple">
+              <span class="setup-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="setup-style-name">Glass</span>
+              <span class="field-hint">Soft, rounded and see-through</span>
+            </button>
+            <button type="button" class="setup-style" role="radio" aria-checked="false" data-style-choice="clean">
+              <span class="setup-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="setup-style-name">Quiet</span>
+              <span class="field-hint">Plain and colorless</span>
+            </button>
+          </div>
+          <div class="field-row">
+            <div>Color mode</div>
+            <div class="theme-seg" role="radiogroup" aria-label="Color mode">
+              <button type="button" class="theme-seg-btn" role="radio" aria-checked="false" data-theme-choice="dark">Dark</button>
+              <button type="button" class="theme-seg-btn" role="radio" aria-checked="false" data-theme-choice="light">Light</button>
+            </div>
+          </div>
+          <label id="setup-keep-dark-row" class="field-row hidden">
+            <span>Keep the in-game overlay dark</span>
+            <input type="checkbox" id="setup-keep-dark" class="switch-input" />
+          </label>
+          <div class="field-row">
+            <div>Text size</div>
+            <div class="ui-seg" role="radiogroup" aria-label="Text size">
+              <button type="button" class="ui-seg-btn" role="radio" aria-checked="false" data-font-choice="90">Small</button>
+              <button type="button" class="ui-seg-btn" role="radio" aria-checked="false" data-font-choice="100">Normal</button>
+              <button type="button" class="ui-seg-btn" role="radio" aria-checked="false" data-font-choice="115">Large</button>
+              <button type="button" class="ui-seg-btn" role="radio" aria-checked="false" data-font-choice="130">Larger</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="setup-step hidden" data-setup-title="Your hotkeys">
+          <p id="setup-hotkey-hint" class="setup-lead">Click a key field and press the keys you want. Hotkeys only work while Path of Exile 2 is focused.</p>
+          <div>
+          <div class="hotkey-row-card">
+            <div class="hotkey-row-info">
+              <div class="hotkey-row-title">Price Check hovered item</div>
+              <div class="field-hint">Opens the price checker for the item under your cursor</div>
+            </div>
+            <div class="hotkey-row-controls">
+              <input type="text" id="setup-pc-hotkey" class="hotkey-key-input" readonly aria-label="Price Check keybind" aria-describedby="setup-hotkey-hint" />
+              <input type="checkbox" id="setup-pc-enabled" class="switch-input" aria-label="Enable Price Check hotkey" />
+            </div>
+          </div>
+          <div class="hotkey-row-card">
+            <div class="hotkey-row-info">
+              <div class="hotkey-row-title">Scan Ritual Favours</div>
+              <div class="field-hint">Shows prices over the open <code>FAVOURS</code> window</div>
+            </div>
+            <div class="hotkey-row-controls">
+              <input type="text" id="setup-rt-hotkey" class="hotkey-key-input" readonly aria-label="Ritual scan keybind" aria-describedby="setup-hotkey-hint" />
+              <input type="checkbox" id="setup-rt-enabled" class="switch-input" aria-label="Enable Ritual scan hotkey" />
+            </div>
+          </div>
+          <div class="hotkey-row-card">
+            <div class="hotkey-row-info">
+              <div class="hotkey-row-title">Quick <code>/hideout</code></div>
+              <div class="field-hint">Types <code>/hideout</code> in chat for you</div>
+            </div>
+            <div class="hotkey-row-controls">
+              <input type="text" id="setup-ho-hotkey" class="hotkey-key-input" readonly aria-label="Quick hideout keybind" aria-describedby="setup-hotkey-hint" />
+              <input type="checkbox" id="setup-ho-enabled" class="switch-input" aria-label="Enable Quick hideout hotkey" />
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <section class="setup-step hidden" data-setup-title="Price checking">
+          <div class="callout-note">Set Path of Exile 2 to <strong>Borderless Windowed</strong> (or Windowed). Overlays can't show over exclusive fullscreen.</div>
+          <label class="field-row">
+            <div>
+              <div>Show the price checker over the game</div>
+              <div class="field-hint">When off, results only open in this window</div>
+            </div>
+            <input type="checkbox" id="setup-overlay" class="switch-input" />
+          </label>
+          <label class="field-row">
+            <div>
+              <div>Listings to search</div>
+              <div class="field-hint">The default for new price checks</div>
+            </div>
+            <select id="setup-status">
+              <option value="securable">Instant Buyout</option>
+              <option value="available">All Online</option>
+              <option value="any">Any (incl. Offline)</option>
+            </select>
+          </label>
+          <div class="field-row">
+            <div>
+              <div>Path of Exile account (optional)</div>
+              <div class="field-hint">Price checks work without signing in. Signing in gives higher trade rate limits.</div>
+            </div>
+            <button type="button" id="setup-signin" class="btn btn-subtle">Sign in</button>
+          </div>
+        </section>
+        <div id="setup-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-actions setup-actions">
+        <button type="button" id="setup-skip" class="btn btn-subtle">Skip setup</button>
+        <button type="button" id="setup-back" class="btn btn-subtle">Back</button>
+        <button type="button" id="setup-next" class="btn btn-gold">Next</button>
+      </div>
+    </div>
+  </div>
+
   <script src="segments.js"></script>
   <script src="pricecheck.js"></script>
+  <script src="setup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

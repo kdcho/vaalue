@@ -202,46 +202,8 @@ func buildCompareCard(r api.Result, mine *itemparse.ParsedItem, idx *tradedata.I
 		EnergyShield: it.Extended.ES,
 	}
 
-	if mine != nil && mine.TotalDPS > 0 && it.Extended.DPS > 0 {
-		diff := it.Extended.DPS - mine.TotalDPS
-		if math.Abs(diff) >= 1 {
-			if diff > 0 {
-				card.DPSDelta = fmt.Sprintf("+%.1f DPS", diff)
-			} else {
-				card.DPSDelta = fmt.Sprintf("%.1f DPS", diff)
-			}
-		} else {
-			card.DPSDelta = "= DPS"
-		}
-	}
-
-	// Build lookup table of the user's own item mods for fast diffing.
-	var myMods []*mineModRef
-	if mine != nil {
-		for _, m := range mine.Mods {
-			tpl, _ := tradedata.NormalizeMod(m.Text)
-			statID := ""
-			if idx != nil {
-				if sm, ok := idx.MatchMod(m.Text, m.Category, mine.ItemClass); ok {
-					statID = sm.StatID
-				}
-			}
-			cat := strings.ToLower(strings.TrimSpace(m.Category))
-			if cat == "" {
-				cat = "explicit"
-			}
-			myMods = append(myMods, &mineModRef{
-				text:     m.Text,
-				category: cat,
-				group:    modCompareGroup(cat),
-				tpl:      tpl,
-				statID:   statID,
-				val:      m.Value,
-				hasVal:   m.HasValue,
-				rolled:   classifyRolledInto(m, mine) != "",
-			})
-		}
-	}
+	card.DPSDelta = formatDPSDelta(mine, it.Extended.DPS)
+	myMods := buildMineModRefs(mine, idx)
 
 	itemCls := ""
 	if mine != nil {
@@ -251,84 +213,32 @@ func buildCompareCard(r api.Result, mine *itemparse.ParsedItem, idx *tradedata.I
 	listedHasDPS := it.Extended.DPS > 0
 
 	explicitCount := 0
-	addMods := func(mods []api.Mod, cat string) {
-		for _, m := range mods {
-			clean := m.CleanText()
-			if clean == "" {
+	modGroups := []struct {
+		mods []api.Mod
+		cat  string
+	}{
+		{it.EnchantMods, "enchant"},
+		{it.ImplicitMods, "implicit"},
+		{it.SanctifiedMods, "sanctified"},
+		{it.RuneMods, "rune"},
+		{it.FracturedMods, "fractured"},
+		{it.ExplicitMods, "explicit"},
+		{it.DesecratedMods, "desecrated"},
+		{it.CraftedMods, "crafted"},
+		{it.MutatedMods, "mutated"},
+	}
+	for _, grp := range modGroups {
+		for _, m := range grp.mods {
+			cm, isAffix, ok := compareListedMod(m, grp.cat, myMods, rawMode, itemCls, listedHasDef, listedHasDPS)
+			if !ok {
 				continue
 			}
-			effCat := cat
-			if d := strings.ToLower(strings.TrimSpace(m.Domain)); d != "" && isKnownModCategory(d) && cat == "explicit" {
-				effCat = d
-			}
-			if m.Flags["desecrated"] {
-				effCat = "desecrated"
-			} else if m.Flags["fractured"] {
-				effCat = "fractured"
-			} else if m.Flags["crafted"] {
-				effCat = "crafted"
-			} else if m.Flags["mutated"] {
-				effCat = "mutated"
-			} else if m.Flags["sanctified"] {
-				effCat = "sanctified"
-			}
-			group := modCompareGroup(effCat)
-			if group == "affix" {
+			if isAffix {
 				explicitCount++
 			}
-
-			tier := ""
-			if len(m.Mods) > 0 && m.Mods[0].Tier != "" {
-				tier = m.Mods[0].Tier
-			}
-
-			tpl, vals := tradedata.NormalizeMod(clean)
-			listedVal, listedHasVal := extractPrimaryVal(vals)
-
-			state := "extra"
-			deltaText := ""
-			if ref := findMatchingMod(myMods, group, effCat, m.Hash, tpl); ref != nil {
-				ref.matched = true
-				if listedHasVal && ref.hasVal {
-					diff := listedVal - ref.val
-					switch {
-					case diff > 0.05:
-						state = "higher"
-						deltaText = "+" + formatDelta(diff, strings.Contains(clean, "%"))
-					case diff < -0.05:
-						state = "lower"
-						deltaText = formatDelta(diff, strings.Contains(clean, "%"))
-					default:
-						state = "equal"
-						deltaText = "="
-					}
-				} else {
-					state = "equal"
-				}
-			} else if !rawMode && classifyRolledIntoMod(clean, effCat, itemCls, listedHasDef, listedHasDPS) != "" {
-				state = "rolled"
-				deltaText = "IN TOTAL"
-			}
-
-			card.Mods = append(card.Mods, ComparedMod{
-				Text:       clean,
-				Category:   effCat,
-				Tier:       tier,
-				MatchState: state,
-				DeltaText:  deltaText,
-			})
+			card.Mods = append(card.Mods, cm)
 		}
 	}
-
-	addMods(it.EnchantMods, "enchant")
-	addMods(it.ImplicitMods, "implicit")
-	addMods(it.SanctifiedMods, "sanctified")
-	addMods(it.RuneMods, "rune")
-	addMods(it.FracturedMods, "fractured")
-	addMods(it.ExplicitMods, "explicit")
-	addMods(it.DesecratedMods, "desecrated")
-	addMods(it.CraftedMods, "crafted")
-	addMods(it.MutatedMods, "mutated")
 
 	if strings.EqualFold(it.Rarity, "Rare") && explicitCount > 0 {
 		if explicitCount < 6 {
@@ -349,6 +259,122 @@ func buildCompareCard(r api.Result, mine *itemparse.ParsedItem, idx *tradedata.I
 	}
 
 	return card
+}
+
+func formatDPSDelta(mine *itemparse.ParsedItem, listedDPS float64) string {
+	if mine == nil || mine.TotalDPS <= 0 || listedDPS <= 0 {
+		return ""
+	}
+	diff := listedDPS - mine.TotalDPS
+	if math.Abs(diff) < 1 {
+		return "= DPS"
+	}
+	if diff > 0 {
+		return fmt.Sprintf("+%.1f DPS", diff)
+	}
+	return fmt.Sprintf("%.1f DPS", diff)
+}
+
+func buildMineModRefs(mine *itemparse.ParsedItem, idx *tradedata.Index) []*mineModRef {
+	if mine == nil {
+		return nil
+	}
+	refs := make([]*mineModRef, 0, len(mine.Mods))
+	for _, m := range mine.Mods {
+		tpl, _ := tradedata.NormalizeMod(m.Text)
+		statID := ""
+		if idx != nil {
+			if sm, ok := idx.MatchMod(m.Text, m.Category, mine.ItemClass); ok {
+				statID = sm.StatID
+			}
+		}
+		cat := strings.ToLower(strings.TrimSpace(m.Category))
+		if cat == "" {
+			cat = "explicit"
+		}
+		refs = append(refs, &mineModRef{
+			text:     m.Text,
+			category: cat,
+			group:    modCompareGroup(cat),
+			tpl:      tpl,
+			statID:   statID,
+			val:      m.Value,
+			hasVal:   m.HasValue,
+			rolled:   classifyRolledInto(m, mine) != "",
+		})
+	}
+	return refs
+}
+
+func effectiveModCategory(m api.Mod, baseCat string) string {
+	effCat := baseCat
+	if d := strings.ToLower(strings.TrimSpace(m.Domain)); d != "" && isKnownModCategory(d) && baseCat == "explicit" {
+		effCat = d
+	}
+	switch {
+	case m.Flags["desecrated"]:
+		return "desecrated"
+	case m.Flags["fractured"]:
+		return "fractured"
+	case m.Flags["crafted"]:
+		return "crafted"
+	case m.Flags["mutated"]:
+		return "mutated"
+	case m.Flags["sanctified"]:
+		return "sanctified"
+	default:
+		return effCat
+	}
+}
+
+func compareListedMod(m api.Mod, baseCat string, myMods []*mineModRef, rawMode bool, itemCls string, listedHasDef, listedHasDPS bool) (ComparedMod, bool, bool) {
+	clean := m.CleanText()
+	if clean == "" {
+		return ComparedMod{}, false, false
+	}
+	effCat := effectiveModCategory(m, baseCat)
+	group := modCompareGroup(effCat)
+
+	tier := ""
+	if len(m.Mods) > 0 && m.Mods[0].Tier != "" {
+		tier = m.Mods[0].Tier
+	}
+
+	tpl, vals := tradedata.NormalizeMod(clean)
+	listedVal, listedHasVal := extractPrimaryVal(vals)
+
+	state := "extra"
+	deltaText := ""
+	if ref := findMatchingMod(myMods, group, effCat, m.Hash, tpl); ref != nil {
+		ref.matched = true
+		if listedHasVal && ref.hasVal {
+			diff := listedVal - ref.val
+			switch {
+			case diff > 0.05:
+				state = "higher"
+				deltaText = "+" + formatDelta(diff, strings.Contains(clean, "%"))
+			case diff < -0.05:
+				state = "lower"
+				deltaText = formatDelta(diff, strings.Contains(clean, "%"))
+			default:
+				state = "equal"
+				deltaText = "="
+			}
+		} else {
+			state = "equal"
+		}
+	} else if !rawMode && classifyRolledIntoMod(clean, effCat, itemCls, listedHasDef, listedHasDPS) != "" {
+		state = "rolled"
+		deltaText = "IN TOTAL"
+	}
+
+	return ComparedMod{
+		Text:       clean,
+		Category:   effCat,
+		Tier:       tier,
+		MatchState: state,
+		DeltaText:  deltaText,
+	}, group == "affix", true
 }
 
 func findMatchingMod(myMods []*mineModRef, group, cat, hash, tpl string) *mineModRef {

@@ -21,8 +21,8 @@ type Config struct {
 	FontScale int `toml:"font_scale,omitempty"`
 	// Theme selects the UI color mode: "dark" (default) or "light".
 	Theme string `toml:"theme,omitempty"`
-	// UIStyle selects the visual theme style: "poe2" (default, Obsidian + Filigree),
-	// "apple" (Glass), or "clean" (Quiet).
+	// UIStyle selects the visual theme style: "vaal" (default, heart-logo
+	// palette), "poe2" (Obsidian + Filigree), "apple" (Glass), or "clean" (Quiet).
 	UIStyle string `toml:"ui_style,omitempty"`
 	// UIGlassBackdrop selects the Glass backdrop source: "acrylic" (Windows, default,
 	// native Windows 11 Acrylic translucency) or "studio" (Apple, built-in soft wash).
@@ -38,9 +38,17 @@ type Config struct {
 	HideoutHotkeyEnabled *bool `toml:"hideout_hotkey_enabled,omitempty"`
 	// HideoutHotkey is the keybind that sends Enter -> "/hideout" -> Enter when
 	// Path of Exile 2 is focused (defaults to "F5").
-	HideoutHotkey string     `toml:"hideout_hotkey,omitempty"`
-	PriceCheck    PriceCheck `toml:"pricecheck"`
-	Ritual        Ritual     `toml:"ritual"`
+	HideoutHotkey string `toml:"hideout_hotkey,omitempty"`
+	// SetupDone is false until the first-start setup wizard is finished or skipped.
+	// Omitted (nil) means done, so configs from before the wizard don't start it.
+	SetupDone  *bool      `toml:"setup_done,omitempty"`
+	PriceCheck PriceCheck `toml:"pricecheck"`
+	Ritual     Ritual     `toml:"ritual"`
+}
+
+// NeedsSetup reports whether the first-start setup wizard should open.
+func (c *Config) NeedsSetup() bool {
+	return c != nil && c.SetupDone != nil && !*c.SetupDone
 }
 
 // IsHideoutHotkeyEnabled reports whether the in-game /hideout hotkey is enabled (default true).
@@ -64,23 +72,25 @@ func (c *Config) EffectiveTheme() string {
 	return "dark"
 }
 
-// NormalizeUIStyle canonicalizes a UI style name ("poe2", "apple", or "clean").
-// Legacy "glass" values map cleanly to "apple".
+// NormalizeUIStyle canonicalizes a UI style name ("vaal", "poe2", "apple", or "clean").
+// Unknown or empty values give the default, "vaal". Legacy "glass" values map cleanly to "apple".
 func NormalizeUIStyle(style string) string {
 	switch strings.ToLower(strings.TrimSpace(style)) {
 	case "apple", "glass":
 		return "apple"
 	case "clean":
 		return "clean"
-	default:
+	case "poe2":
 		return "poe2"
+	default:
+		return "vaal"
 	}
 }
 
-// EffectiveUIStyle returns "poe2", "apple", or "clean" (default "poe2").
+// EffectiveUIStyle returns "vaal", "poe2", "apple", or "clean" (default "vaal").
 func (c *Config) EffectiveUIStyle() string {
 	if c == nil {
-		return "poe2"
+		return "vaal"
 	}
 	return NormalizeUIStyle(c.UIStyle)
 }
@@ -226,6 +236,8 @@ show_log_button = false
 # In-game quick /hideout hotkey (PoE2 focused only; sends Enter -> /hideout -> Enter).
 hideout_hotkey_enabled = true
 hideout_hotkey = "F5"
+# Set to false to see the first-start setup again on the next launch.
+setup_done = false
 
 # Integrated PoE2 Price Checker & interactive in-game overlay.
 [pricecheck]
