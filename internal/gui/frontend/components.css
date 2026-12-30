@@ -11,7 +11,6 @@
   --comp-seg-radius: 8px;
   --comp-seg-item-radius: 6px;
   --comp-input-radius: 6px;
-  --comp-chip-radius: 6px;
   --comp-nav-radius: 6px;
 
   --comp-sec-bg: var(--panel-elev);
@@ -22,11 +21,9 @@
   --comp-switch-border: 1px solid var(--border-strong);
   --comp-switch-w: 36px;
   --comp-switch-h: 20px;
-  --comp-switch-knob: 14px;
   --comp-switch-travel: 16px;
   --comp-switch-sm-w: 32px;
   --comp-switch-sm-h: 18px;
-  --comp-switch-sm-knob: 12px;
   --comp-switch-sm-travel: 14px;
 }
 
@@ -549,6 +546,59 @@ body { container: win / inline-size; }
   .pc-est-price, .pc-est-sec { white-space: nowrap; }
   .inspector-panel .panel-title { flex-shrink: 0; }
   #inspector-search { margin-left: 8px; }
-  :root[data-style="poe2"] .pc-layout { grid-template-columns: 216px minmax(0, 1fr); }
-  :root[data-style="poe2"] .pc-workbench.has-hover-card { grid-template-columns: minmax(0, 1fr) 200px; }
+  :root:is([data-style="poe2"], [data-style="vaal"]) .pc-layout { grid-template-columns: 216px minmax(0, 1fr); }
+  :root:is([data-style="poe2"], [data-style="vaal"]) .pc-workbench.has-hover-card { grid-template-columns: minmax(0, 1fr) 200px; }
+}
+
+/* =========================================================================
+   9. FIRST-START SETUP WIZARD
+   ========================================================================= */
+.setup-modal {
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  max-height: calc(100% - 32px);
+}
+.setup-modal h3:focus { outline: none; }
+.setup-modal .modal-header, .setup-actions { flex-shrink: 0; }
+.setup-progress { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+.setup-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* Same height on every step, so the buttons stay in place */
+.setup-step { display: flex; flex-direction: column; gap: 14px; min-height: 262px; }
+.setup-lead { font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
+.setup-modal .field-row { min-height: 30px; }
+.setup-modal select { height: 32px; min-width: 170px; }
+.setup-modal .hotkey-key-input { width: 132px; cursor: pointer; }
+.setup-actions { padding: 12px 16px; border-top: 1px solid var(--row-sep); }
+.setup-actions #setup-skip { margin-right: auto; }
+:root:is([data-style="apple"], [data-style="clean"]) .setup-actions { padding-inline: 20px; }
+:root:is([data-style="apple"], [data-style="clean"]) .setup-swatch { border-radius: 8px; }
+
+.setup-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.setup-style {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: min(var(--comp-seg-radius), 14px); /* pills in Glass and Quiet */
+  background: var(--surface-subtle);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.setup-style:hover { border-color: var(--border-strong); }
+.setup-style.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.setup-style-name { margin-top: 2px; font-size: 12.5px; font-weight: 600; }
+/* Fixed colors: each swatch shows its own style, whatever style is active */
+.setup-swatch { display: flex; align-items: flex-end; gap: 5px; height: 40px; padding: 7px; border-radius: 4px; background: var(--sw-bg); border: 1px solid var(--border); }
+.setup-swatch i { flex: 1; height: 100%; border-radius: var(--sw-r, 0); background: var(--sw-panel); }
+.setup-swatch i:nth-child(2) { height: 60%; background: var(--sw-accent); }
+.setup-swatch i:nth-child(3) { height: 35%; background: var(--sw-second); }
+[data-style-choice="vaal"] .setup-swatch { --sw-bg: #0b0a0a; --sw-panel: #2b2724; --sw-accent: #d2a857; --sw-second: #b02a30; }
+[data-style-choice="poe2"] .setup-swatch { --sw-bg: #090a0d; --sw-panel: #232833; --sw-accent: #b6becb; --sw-second: #6b7484; }
+[data-style-choice="apple"] .setup-swatch { --sw-bg: linear-gradient(135deg, #35405c, #5a4560); --sw-panel: rgba(255, 255, 255, 0.25); --sw-accent: #0071e3; --sw-second: #f5f5f7; --sw-r: 5px; }
+[data-style-choice="clean"] .setup-swatch { --sw-bg: #19191b; --sw-panel: #3a3a3e; --sw-accent: #f0f0f3; --sw-second: #8e8e93; --sw-r: 3px; }
+@container win (max-width: 560px) {
+  .setup-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

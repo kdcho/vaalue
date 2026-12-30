@@ -84,7 +84,7 @@ type dwmMargins struct {
 // applyNativeWindowTheme immediately updates the Windows 10/11 titlebar dark/light
 // mode, caption color, and Windows 11 Acrylic backdrop to match Vaalue's active
 // theme without requiring a window refocus or restart.
-func applyNativeWindowTheme(light bool, useAcrylic bool) {
+func applyNativeWindowTheme(light, useAcrylic bool, uiStyle string) {
 	dwmapi := windows.NewLazySystemDLL("dwmapi.dll")
 	pDwmSetWindowAttribute := dwmapi.NewProc("DwmSetWindowAttribute")
 	pDwmExtendFrame := dwmapi.NewProc("DwmExtendFrameIntoClientArea")
@@ -116,6 +116,15 @@ func applyNativeWindowTheme(light bool, useAcrylic bool) {
 		darkMode = 0
 		captionCol = 0x00F6FAFB // #fbfaf6 (BGR) matching light --panel
 		textCol = 0x002A201C    // #1c202a (BGR) matching light --text
+	}
+	if uiStyle == "vaal" {
+		// Continue the top edge of Vaal's --topbar-bg gradient into the titlebar.
+		captionCol = 0x00191B1F // #1f1b19 (BGR)
+		textCol = 0x00D5DFE6    // #e6dfd5 (BGR)
+		if light {
+			captionCol = 0x0088AECF // #cfae88 (BGR)
+			textCol = 0x00101426    // #261410 (BGR)
+		}
 	}
 
 	backdrop := dwmsbtNone

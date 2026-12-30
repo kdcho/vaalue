@@ -111,6 +111,19 @@ func BuildInitialSpec(it *itemparse.ParsedItem, idx *tradedata.Index, league, de
 		WaystoneTierMin: it.WaystoneTier,
 	}
 
+	applyRarityDefaults(&spec, it, idx, rarity, cat)
+	spec.PropFilters = buildPropFilters(it, rarity, tolerancePct, normalizeQ20)
+
+	pseudoFilters, hasPseudoEleRes := buildPseudoStatFilters(it, idx, rarity, tolerancePct)
+	spec.StatFilters = append(spec.StatFilters, pseudoFilters...)
+	spec.StatFilters = append(spec.StatFilters, buildModStatFilters(it, idx, tolerancePct, hasPseudoEleRes)...)
+
+	// Smart auto-selection: pre-enable the highest-impact mods without over-constraining.
+	autoSelectFilters(&spec, rarity)
+	return spec
+}
+
+func applyRarityDefaults(spec *FilterSpec, it *itemparse.ParsedItem, idx *tradedata.Index, rarity, cat string) {
 	switch {
 	case rarity == "unique":
 		spec.UseName = it.Name != ""
@@ -172,16 +185,15 @@ func BuildInitialSpec(it *itemparse.ParsedItem, idx *tradedata.Index, league, de
 			spec.IlvlEnabled = false // available to toggle; don't over-restrict rare searches by default
 		}
 	}
+}
 
-	// Build weapon/defence property filters.
-	spec.PropFilters = buildPropFilters(it, rarity, tolerancePct, normalizeQ20)
-
-	// Build pseudo + individual mod filters.
+func buildPseudoStatFilters(it *itemparse.ParsedItem, idx *tradedata.Index, rarity string, tolerancePct int) ([]StatFilter, bool) {
 	modInputs := make([]tradedata.ModInput, 0, len(it.Mods))
 	for _, m := range it.Mods {
 		modInputs = append(modInputs, tradedata.ModInput{Text: m.Text, Category: m.Category})
 	}
 	pseudos := idx.ComputePseudos(modInputs)
+	filters := make([]StatFilter, 0, len(pseudos))
 	hasPseudoEleRes := false
 	for i, ps := range pseudos {
 		if ps.Key == "total_ele_res" {
@@ -208,9 +220,13 @@ func BuildInitialSpec(it *itemparse.ParsedItem, idx *tradedata.Index, league, de
 		if rarity == "rare" && ps.Key == "total_ele_res" && ps.Value >= 30 {
 			sf.Enabled = true
 		}
-		spec.StatFilters = append(spec.StatFilters, sf)
+		filters = append(filters, sf)
 	}
+	return filters, hasPseudoEleRes
+}
 
+func buildModStatFilters(it *itemparse.ParsedItem, idx *tradedata.Index, tolerancePct int, hasPseudoEleRes bool) []StatFilter {
+	var filters []StatFilter
 	for i := 0; i < len(it.Mods); {
 		m := it.Mods[i]
 		match, ok := tradedata.StatMatch{}, false
@@ -253,7 +269,6 @@ func BuildInitialSpec(it *itemparse.ParsedItem, idx *tradedata.Index, league, de
 			match, ok = idx.MatchMod(m.Text, m.Category, it.ItemClass)
 		}
 
-		rolledInto := classifyRolledInto(m, it)
 		sf := StatFilter{
 			ID:           fmt.Sprintf("mod_%d", i),
 			Text:         displayText,
@@ -268,7 +283,7 @@ func BuildInitialSpec(it *itemparse.ParsedItem, idx *tradedata.Index, league, de
 			HasRollRange: m.HasRollRange,
 			RollPct:      m.RollPct,
 			Importance:   scoreMod(m, hasPseudoEleRes),
-			RolledInto:   rolledInto,
+			RolledInto:   classifyRolledInto(m, it),
 		}
 		if ok {
 			sf.StatID = match.StatID
@@ -287,13 +302,10 @@ func BuildInitialSpec(it *itemparse.ParsedItem, idx *tradedata.Index, league, de
 		} else {
 			sf.Unmatched = true
 		}
-		spec.StatFilters = append(spec.StatFilters, sf)
+		filters = append(filters, sf)
 		i += span
 	}
-
-	// Smart auto-selection: pre-enable the highest-impact mods without over-constraining.
-	autoSelectFilters(&spec, rarity)
-	return spec
+	return filters
 }
 
 func buildPropFilters(it *itemparse.ParsedItem, rarity string, tolerancePct int, normalizeQ20 bool) []PropFilter {
@@ -754,28 +766,45 @@ func BuildTradeQuery(spec FilterSpec) (BuiltQuery, error) {
 		q["type"] = strings.TrimSpace(spec.Item.BaseType)
 	}
 
-	// Build stat filter groups ("and" for direct stats + "weight" for fallback pseudos).
 	rawMode := isRawFilterMode(spec)
+	q["stats"] = buildTradeStatGroups(spec, rawMode)
+	if filters := buildTradeFilters(spec, rawMode); len(filters) > 0 {
+		q["filters"] = filters
+	}
+
+	raw, err := json.Marshal(q)
+	if err != nil {
+		return BuiltQuery{}, fmt.Errorf("marshaling trade query: %w", err)
+	}
+	sum := sha256.Sum256(append([]byte(spec.League+"|"), raw...))
+	tradeURL := ""
+	if strings.TrimSpace(spec.League) != "" {
+		tradeURL, _ = market.EncodeTradeURL(spec.League, q)
+	}
+
+	return BuiltQuery{
+		RawJSON:  json.RawMessage(raw),
+		QueryMap: q,
+		Hash:     hex.EncodeToString(sum[:12]),
+		TradeURL: tradeURL,
+	}, nil
+}
+
+// buildTradeStatGroups compiles enabled stat filters into GGG's "and" + weighted
+// fallback pseudo groups.
+func buildTradeStatGroups(spec FilterSpec, rawMode bool) []any {
 	var andFilters []any
 	var extraGroups []any
 	for _, sf := range spec.StatFilters {
-		if !sf.Enabled {
-			continue
-		}
-		if rawMode && sf.IsPseudo {
-			continue
-		}
-		if !rawMode && sf.RolledInto != "" {
+		if !sf.Enabled || (rawMode && sf.IsPseudo) || (!rawMode && sf.RolledInto != "") {
 			continue
 		}
 		if sf.IsPseudo && sf.StatID == "" && len(sf.Components) > 0 {
 			wFilters := make([]any, 0, len(sf.Components))
 			for _, comp := range sf.Components {
 				wFilters = append(wFilters, map[string]any{
-					"id": comp.StatID,
-					"value": map[string]any{
-						"weight": comp.Weight,
-					},
+					"id":    comp.StatID,
+					"value": map[string]any{"weight": comp.Weight},
 				})
 			}
 			val := map[string]any{}
@@ -816,15 +845,13 @@ func BuildTradeQuery(spec FilterSpec) (BuiltQuery, error) {
 		andFilters = []any{}
 	}
 	statGroups := []any{
-		map[string]any{
-			"type":    "and",
-			"filters": andFilters,
-		},
+		map[string]any{"type": "and", "filters": andFilters},
 	}
-	statGroups = append(statGroups, extraGroups...)
-	q["stats"] = statGroups
+	return append(statGroups, extraGroups...)
+}
 
-	// Filters block (type_filters, equipment_filters, misc_filters, map_filters).
+// buildTradeFilters builds type_filters, equipment_filters, misc_filters, and map_filters.
+func buildTradeFilters(spec FilterSpec, rawMode bool) map[string]any {
 	filters := map[string]any{}
 
 	typeFilters := map[string]any{}
@@ -896,26 +923,7 @@ func BuildTradeQuery(spec FilterSpec) (BuiltQuery, error) {
 		}
 	}
 
-	if len(filters) > 0 {
-		q["filters"] = filters
-	}
-
-	raw, err := json.Marshal(q)
-	if err != nil {
-		return BuiltQuery{}, fmt.Errorf("marshaling trade query: %w", err)
-	}
-	sum := sha256.Sum256(append([]byte(spec.League+"|"), raw...))
-	tradeURL := ""
-	if strings.TrimSpace(spec.League) != "" {
-		tradeURL, _ = market.EncodeTradeURL(spec.League, q)
-	}
-
-	return BuiltQuery{
-		RawJSON:  json.RawMessage(raw),
-		QueryMap: q,
-		Hash:     hex.EncodeToString(sum[:12]),
-		TradeURL: tradeURL,
-	}, nil
+	return filters
 }
 
 func mapItemClassToTradeCategory(itemClass string) string {

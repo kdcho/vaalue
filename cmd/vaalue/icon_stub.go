@@ -2,5 +2,5 @@
 
 package main
 
-func applyWindowIcon()                    {}
-func applyNativeWindowTheme(_, _ bool)    {}
+func applyWindowIcon()                           {}
+func applyNativeWindowTheme(_, _ bool, _ string) {}

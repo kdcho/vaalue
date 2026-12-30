@@ -25,12 +25,13 @@ type Service struct {
 	loader  *catalogLoader
 	overlay *Overlay
 
-	mu          sync.Mutex
-	opts        Options
-	cat         *Catalog
-	loading     bool
-	lastErr     string
-	showing     bool
+	mu           sync.Mutex
+	opts         Options
+	cat          *Catalog
+	loading      bool
+	lastErr      string
+	lastSyncFail time.Time
+	showing      bool
 	lastFP      uint64
 	lastGrid    GridRect
 	lastOriginX int
@@ -77,15 +78,15 @@ func (s *Service) Start(parent context.Context) {
 	go s.watchLoop(ctx)
 }
 
+// catalogRetryCooldown prevents auto-detect from hammering remote price APIs
+// every 500ms tick when the network is offline or rate-limited.
+const catalogRetryCooldown = 30 * time.Second
+
 // UpdateOptions hot-reloads Ritual settings from config.toml.
 func (s *Service) UpdateOptions(opts Options) {
 	s.mu.Lock()
-	prevAuto := s.opts.AutoDetect
 	s.opts = opts
 	s.mu.Unlock()
-	if prevAuto && !opts.AutoDetect && s.overlay != nil {
-		// Leave manual overlay alone until PoE2 closes or user hides it.
-	}
 }
 
 // Status returns the current catalog freshness & sync status for the Settings UI.
@@ -129,6 +130,7 @@ func (s *Service) SyncCatalog(ctx context.Context, force bool) (CatalogStatus, e
 		s.mu.Lock()
 		s.loading = false
 		s.lastErr = err.Error()
+		s.lastSyncFail = time.Now()
 		st := s.statusLocked()
 		s.mu.Unlock()
 		return st, err
@@ -138,6 +140,7 @@ func (s *Service) SyncCatalog(ctx context.Context, force bool) (CatalogStatus, e
 		s.mu.Lock()
 		s.loading = false
 		s.lastErr = err.Error()
+		s.lastSyncFail = time.Now()
 		st := s.statusLocked()
 		s.mu.Unlock()
 		return st, err
@@ -147,6 +150,7 @@ func (s *Service) SyncCatalog(ctx context.Context, force bool) (CatalogStatus, e
 	s.cat = cat
 	s.loading = false
 	s.lastErr = ""
+	s.lastSyncFail = time.Time{}
 	st := s.statusLocked()
 	s.mu.Unlock()
 	log.Printf("ritual catalog ready: league=%s items=%d icons=%d", cat.League, cat.ItemCount, cat.IconCount)
@@ -213,6 +217,7 @@ func (s *Service) watchLoop(ctx context.Context) {
 			autoEn := s.opts.AutoDetect
 			showing := s.showing
 			hasCat := s.cat != nil && s.cat.IconCount > 0
+			canSync := !s.loading && (s.lastSyncFail.IsZero() || time.Since(s.lastSyncFail) >= catalogRetryCooldown)
 			s.mu.Unlock()
 
 			if !hotkey.IsPoE2Foreground() {
@@ -231,11 +236,13 @@ func (s *Service) watchLoop(ctx context.Context) {
 			}
 
 			if !hasCat {
-				go func() {
-					reqCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
-					defer cancel()
-					_, _ = s.SyncCatalog(reqCtx, false)
-				}()
+				if canSync {
+					go func() {
+						reqCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+						defer cancel()
+						_, _ = s.SyncCatalog(reqCtx, false)
+					}()
+				}
 				continue
 			}
 			s.scanOnce(false)

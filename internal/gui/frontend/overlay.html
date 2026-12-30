@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-style="poe2" data-theme="dark">
+<html lang="en" data-style="vaal" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -61,8 +61,8 @@
           }
           if (payload.settings.uiStyle) {
             const raw = payload.settings.uiStyle === "glass" ? "apple" : payload.settings.uiStyle;
-            const validStyles = new Set(["poe2", "apple", "clean"]);
-            document.documentElement.dataset.style = validStyles.has(raw) ? raw : "poe2";
+            const validStyles = new Set(["vaal", "poe2", "apple", "clean"]);
+            document.documentElement.dataset.style = validStyles.has(raw) ? raw : "vaal";
           }
           if (ui.refreshTheme) ui.refreshTheme();
           if (payload.settings.fontScale) {

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
 
 permissions:
   contents: read
@@ -33,6 +33,7 @@ jobs:
           node --check internal/gui/frontend/app.js
           node --check internal/gui/frontend/pricecheck.js
           node --check internal/gui/frontend/segments.js
+          node --check internal/gui/frontend/setup.js
 
       - name: Run go vet
         run: go vet ./...

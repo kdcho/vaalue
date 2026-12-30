@@ -9,8 +9,9 @@
       .replace(/"/g, "&quot;");
   }
 
+  // Highlight numbers including negative decimals & PoE2 roll ranges like (-2--1.76).
   function highlightNumbers(str) {
-    return esc(str).replace(/([+-]?\d+(?:\.\d+)?%?)/g, '<span class="mod-num">$1</span>');
+    return esc(str).replace(/(\([-+]?\d+(?:\.\d+)?--?[-+]?\d+(?:\.\d+)?\)%?|[+-]?\d+(?:\.\d+)?%?)/g, '<span class="mod-num">$1</span>');
   }
 
   function rarityClass(r) {
@@ -1257,5 +1258,8 @@
     mount,
     renderRateLimitPopover,
     summarizeRateLimitPill,
+    esc,
+    highlightNumbers,
+    rarityClass,
   };
 })();

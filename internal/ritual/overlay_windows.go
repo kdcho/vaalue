@@ -348,91 +348,7 @@ func (o *Overlay) paintFrame(hwnd uintptr) {
 		if b.Text == "" {
 			continue
 		}
-		u16 := utf16.Encode([]rune(b.Text))
-		var sz winSize
-		pGetTextExtentPoint32.Call(memDC, uintptr(unsafe.Pointer(&u16[0])), uintptr(len(u16)), uintptr(unsafe.Pointer(&sz)))
-
-		padX, padY := int32(5), int32(2)
-		pw := sz.CX + padX*2
-		ph := sz.CY + padY*2
-		// Anchor pill at bottom-center / bottom-right of item rect.
-		px0 := int32(b.X) - pw - 2
-		py0 := int32(b.Y) - ph - 2
-		if px0 < 1 {
-			px0 = 1
-		}
-		if py0 < 1 {
-			py0 = 1
-		}
-		px1 := px0 + pw
-		py1 := py0 + ph
-		if int(px1) >= f.width {
-			px1 = int32(f.width - 1)
-			px0 = px1 - pw
-		}
-		if int(py1) >= f.height {
-			py1 = int32(f.height - 1)
-			py0 = py1 - ph
-		}
-
-		var bgCol, borderCol, textCol uint32
-		var pillAlpha uint8 = 230
-		switch {
-		case b.HighValue:
-			bgCol = rgbCOLORREF(36, 26, 8)
-			borderCol = rgbCOLORREF(235, 190, 74)
-			textCol = rgbCOLORREF(255, 224, 118)
-			pillAlpha = 242
-		case b.Ambiguous:
-			bgCol = rgbCOLORREF(32, 24, 12)
-			borderCol = rgbCOLORREF(210, 150, 62)
-			textCol = rgbCOLORREF(245, 200, 122)
-		case b.Dimmed:
-			bgCol = rgbCOLORREF(14, 16, 20)
-			borderCol = rgbCOLORREF(72, 78, 92)
-			textCol = rgbCOLORREF(152, 160, 174)
-			pillAlpha = 148
-		default:
-			bgCol = rgbCOLORREF(14, 24, 20)
-			borderCol = rgbCOLORREF(92, 196, 134)
-			textCol = rgbCOLORREF(162, 244, 192)
-		}
-
-		// Record sentinel alpha=1 via GDI paint then post-process exact alpha inside pill rect.
-		hBrush, _, _ := pCreateSolidBrush.Call(uintptr(bgCol))
-		hPen, _, _ := pCreatePen.Call(psSolid, 1, uintptr(borderCol))
-		oldB, _, _ := pSelectObject.Call(memDC, hBrush)
-		oldP, _, _ := pSelectObject.Call(memDC, hPen)
-		pRoundRect.Call(memDC, uintptr(px0), uintptr(py0), uintptr(px1), uintptr(py1), 6, 6)
-		pSelectObject.Call(memDC, oldB)
-		pSelectObject.Call(memDC, oldP)
-		pDeleteObject.Call(hBrush)
-		pDeleteObject.Call(hPen)
-
-		pSetTextColor.Call(memDC, uintptr(textCol))
-		pTextOutW.Call(memDC, uintptr(px0+padX), uintptr(py0+padY), uintptr(unsafe.Pointer(&u16[0])), uintptr(len(u16)))
-
-		// Premultiply RGB with desired alpha for every non-zero pixel drawn inside the pill.
-		aF := float32(pillAlpha) / 255.0
-		for y := int(py0); y <= int(py1); y++ {
-			if y < 0 || y >= f.height {
-				continue
-			}
-			rowOff := y * f.width * 4
-			for x := int(px0); x <= int(px1); x++ {
-				if x < 0 || x >= f.width {
-					continue
-				}
-				o := rowOff + x*4
-				if pix[o] == 0 && pix[o+1] == 0 && pix[o+2] == 0 {
-					continue
-				}
-				pix[o] = uint8(float32(pix[o]) * aF)
-				pix[o+1] = uint8(float32(pix[o+1]) * aF)
-				pix[o+2] = uint8(float32(pix[o+2]) * aF)
-				pix[o+3] = pillAlpha
-			}
-		}
+		drawBadgePill(memDC, pix, f.width, f.height, b)
 	}
 
 	pSetWindowPos.Call(hwnd, hwndTopmost, uintptr(f.screenX), uintptr(f.screenY), uintptr(f.width), uintptr(f.height), swpNoActivate|swpShowWindow)
@@ -457,6 +373,81 @@ func (o *Overlay) paintFrame(hwnd uintptr) {
 	o.mu.Lock()
 	o.visible = true
 	o.mu.Unlock()
+}
+
+func badgeColors(b Badge) (bg, border, text uint32, alpha uint8) {
+	alpha = 230
+	switch {
+	case b.HighValue:
+		return rgbCOLORREF(36, 26, 8), rgbCOLORREF(235, 190, 74), rgbCOLORREF(255, 224, 118), 242
+	case b.Ambiguous:
+		return rgbCOLORREF(32, 24, 12), rgbCOLORREF(210, 150, 62), rgbCOLORREF(245, 200, 122), alpha
+	case b.Dimmed:
+		return rgbCOLORREF(14, 16, 20), rgbCOLORREF(72, 78, 92), rgbCOLORREF(152, 160, 174), 148
+	default:
+		return rgbCOLORREF(14, 24, 20), rgbCOLORREF(92, 196, 134), rgbCOLORREF(162, 244, 192), alpha
+	}
+}
+
+func drawBadgePill(memDC uintptr, pix []byte, frameW, frameH int, b Badge) {
+	u16 := utf16.Encode([]rune(b.Text))
+	var sz winSize
+	pGetTextExtentPoint32.Call(memDC, uintptr(unsafe.Pointer(&u16[0])), uintptr(len(u16)), uintptr(unsafe.Pointer(&sz)))
+
+	const padX, padY int32 = 5, 2
+	pw, ph := sz.CX+padX*2, sz.CY+padY*2
+	px0 := max(int32(1), int32(b.X)-pw-2)
+	py0 := max(int32(1), int32(b.Y)-ph-2)
+	px1, py1 := px0+pw, py0+ph
+	if int(px1) >= frameW {
+		px1 = int32(frameW - 1)
+		px0 = px1 - pw
+	}
+	if int(py1) >= frameH {
+		py1 = int32(frameH - 1)
+		py0 = py1 - ph
+	}
+
+	bgCol, borderCol, textCol, pillAlpha := badgeColors(b)
+
+	// Record sentinel alpha=1 via GDI paint then post-process exact alpha inside pill rect.
+	hBrush, _, _ := pCreateSolidBrush.Call(uintptr(bgCol))
+	hPen, _, _ := pCreatePen.Call(psSolid, 1, uintptr(borderCol))
+	oldB, _, _ := pSelectObject.Call(memDC, hBrush)
+	oldP, _, _ := pSelectObject.Call(memDC, hPen)
+	pRoundRect.Call(memDC, uintptr(px0), uintptr(py0), uintptr(px1), uintptr(py1), 6, 6)
+	pSelectObject.Call(memDC, oldB)
+	pSelectObject.Call(memDC, oldP)
+	pDeleteObject.Call(hBrush)
+	pDeleteObject.Call(hPen)
+
+	pSetTextColor.Call(memDC, uintptr(textCol))
+	pTextOutW.Call(memDC, uintptr(px0+padX), uintptr(py0+padY), uintptr(unsafe.Pointer(&u16[0])), uintptr(len(u16)))
+
+	premultiplyPillAlpha(pix, frameW, frameH, px0, py0, px1, py1, pillAlpha)
+}
+
+func premultiplyPillAlpha(pix []byte, frameW, frameH int, x0, y0, x1, y1 int32, alpha uint8) {
+	aF := float32(alpha) / 255.0
+	for y := int(y0); y <= int(y1); y++ {
+		if y < 0 || y >= frameH {
+			continue
+		}
+		rowOff := y * frameW * 4
+		for x := int(x0); x <= int(x1); x++ {
+			if x < 0 || x >= frameW {
+				continue
+			}
+			o := rowOff + x*4
+			if pix[o] == 0 && pix[o+1] == 0 && pix[o+2] == 0 {
+				continue
+			}
+			pix[o] = uint8(float32(pix[o]) * aF)
+			pix[o+1] = uint8(float32(pix[o+1]) * aF)
+			pix[o+2] = uint8(float32(pix[o+2]) * aF)
+			pix[o+3] = alpha
+		}
+	}
 }
 
 func rgbCOLORREF(r, g, b uint8) uint32 {

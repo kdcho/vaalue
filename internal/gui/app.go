@@ -66,6 +66,7 @@ type StateSnapshot struct {
 	Status            string                `json:"status"`
 	Settings          SettingsDTO           `json:"settings"`
 	ConfigPath        string                `json:"configPath"`
+	SetupNeeded       bool                  `json:"setupNeeded"`
 }
 
 // App is the Wails-bound desktop controller.
@@ -441,6 +442,7 @@ func (a *App) snapshotLocked() StateSnapshot {
 		Status:            a.status,
 		Settings:          settings,
 		ConfigPath:        a.cfgPath,
+		SetupNeeded:       a.cfg.NeedsSetup(),
 	}
 }
 
@@ -535,7 +537,7 @@ func (a *App) SetTheme(theme string) (StateSnapshot, error) {
 	return a.reloadLockedAndEmit("✓ Switched color mode to " + lbl)
 }
 
-// SetUIStyle immediately switches and persists the visual style ("poe2", "apple", or "clean").
+// SetUIStyle immediately switches and persists the visual style ("vaal", "poe2", "apple", or "clean").
 func (a *App) SetUIStyle(style string) (StateSnapshot, error) {
 	st := config.NormalizeUIStyle(style)
 	cfg, err := config.Load(a.cfgPath)
@@ -546,8 +548,10 @@ func (a *App) SetUIStyle(style string) (StateSnapshot, error) {
 	if err := config.Save(a.cfgPath, cfg); err != nil {
 		return a.GetState(), err
 	}
-	lbl := "Obsidian"
+	lbl := "Vaal"
 	switch st {
+	case "poe2":
+		lbl = "Obsidian"
 	case "apple":
 		lbl = "Glass"
 	case "clean":

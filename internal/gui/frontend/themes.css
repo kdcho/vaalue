@@ -1,4 +1,4 @@
-/* === Vaalue Multi-Theme System: poe2, apple, clean === */
+/* === Vaalue Multi-Theme System: vaal, poe2, apple, clean === */
 /* Loaded after style.css, pricecheck.css, splash.css, and components.css. */
 
 /* Self-hosted SIL OFL serif + small-caps (Fontin-inspired, zero external requests) */
@@ -39,10 +39,10 @@
 }
 
 /* =========================================================================
-   1. TOKEN PALETTES (3 styles x 2 modes: poe2, apple, clean)
+   1. TOKEN PALETTES (4 styles x 2 modes: vaal, poe2, apple, clean)
    ========================================================================= */
 
-/* --- Style 1: Obsidian + Filigree (Dark, Default) --- */
+/* --- Style 1: Obsidian + Filigree (Dark; also the token fallback) --- */
 :root,
 :root[data-style="poe2"][data-theme="dark"] {
   color-scheme: dark;
@@ -275,6 +275,254 @@
   --topbar-bg: linear-gradient(180deg, #d8dde6 0%, #eaedf2 100%);
   --btn-pri-bg: linear-gradient(180deg, #323947 0%, #1e232c 100%);
   --btn-pri-edge: #151920;
+
+  --radius: 2px;
+  --radius-sm: 2px;
+  --font: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Alegreya SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-serif: "Alegreya", "Palatino Linotype", Georgia, serif;
+  --mono: "Cascadia Code", "Consolas", monospace;
+}
+
+/* --- Style 0: Vaal (Dark, Default) ---
+   Neutral, slightly warm obsidian with antique gold. Dark red is an accent
+   only: active tab, top bar edge, sunbursts, dividers and splash. */
+:root[data-style="vaal"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0a0a;
+  --bg-backdrop:
+    radial-gradient(ellipse 900px 420px at 50% -8%, rgba(130, 28, 30, 0.13) 0%, transparent 72%),
+    radial-gradient(ellipse 720px 460px at 12% 96%, rgba(150, 112, 50, 0.05) 0%, transparent 70%),
+    #0b0a0a;
+
+  --panel: #141312;
+  --panel-elev: #1d1b19;
+  --surface-sunken: #0f0e0d;
+  --surface-header: #1a1816;
+  --surface-hover: #292522;
+  --surface-popover: #171514;
+  --surface-inset: #0e0d0c;
+  --surface-subtle: rgba(214, 190, 160, 0.03);
+  --surface-row-hover: rgba(214, 190, 160, 0.06);
+  --surface-card-soft: rgba(20, 19, 18, 0.72);
+  --surface-track: #25211e;
+  --surface-badge: #201d1a;
+  --row-sep: rgba(184, 160, 130, 0.13);
+  --border: rgba(184, 160, 130, 0.20);
+  --border-strong: rgba(184, 160, 130, 0.36);
+
+  --comp-btn-radius: 2px;
+  --comp-icon-radius: 2px;
+  --comp-badge-radius: 2px;
+  --comp-seg-radius: 2px;
+  --comp-seg-item-radius: 1px;
+  --comp-input-radius: 2px;
+  --comp-nav-radius: 2px;
+  --comp-sec-bg: #1d1b19;
+  --comp-sec-hover: #292522;
+  --comp-sec-border: rgba(184, 160, 130, 0.24);
+  --comp-sec-border-hover: rgba(196, 170, 136, 0.42);
+
+  --switch-bg: #292522;
+  --switch-knob: #aba095;
+  --switch-on-bg: #2c8049;
+  --switch-on-border: #48ab69;
+  --switch-on-knob: #f3f9f5;
+  --comp-switch-border: 1px solid var(--border-strong);
+  --comp-switch-w: 36px;
+  --comp-switch-h: 20px;
+  --comp-switch-travel: 16px;
+  --comp-switch-sm-w: 32px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-travel: 14px;
+
+  --scroll-thumb: #3a342f;
+  --scroll-thumb-hover: #574e46;
+  --backdrop: rgba(4, 3, 3, 0.80);
+  --shadow-lg: 0 22px 64px rgba(0, 0, 0, 0.74);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.70);
+
+  --text: #e6dfd5;
+  --text-dim: #bbb0a3;
+  --text-muted: #9c9185;
+
+  --gold: #d2a857;
+  --gold-strong: #ebc97f;
+  --gold-bg: rgba(210, 168, 87, 0.13);
+  --accent-ink: #171003;
+
+  --rarity-normal: #ebedf2;
+  --rarity-magic: #8888ff;
+  --rarity-rare: #f7e878;
+  --rarity-unique: #e2853d;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #7fd394;
+  --green-bg: rgba(127, 211, 148, 0.13);
+  --amber: #f5a04a;
+  --amber-bg: rgba(245, 160, 74, 0.14);
+  --orange: #ec9c62;
+  --cyan: #8fc7e8;
+  --red: #ff8a8a;
+  --red-bg: rgba(255, 96, 96, 0.15);
+
+  --badge-imp: #b8b0f0;
+  --badge-sanc: #dfadef;
+  --badge-frac: #e6cf8f;
+  --badge-des: #8fd4a6;
+  --badge-crft: #e3a7b6;
+  --badge-mut: #e3a8cc;
+  --badge-pseudo: #98d8be;
+  --badge-affix: #d2c6bb;
+  --missing-title: #ffa0a0;
+  --missing-text: #d3c6ba;
+  --error-text: #ffc2c2;
+  --warn-text: #f8c68e;
+
+  --poe-magic-bg: linear-gradient(180deg, #1b1f39 0%, #101221 100%);
+  --poe-magic-edge: #535b9e;
+  --poe-rare-bg: linear-gradient(180deg, #292414 0%, #141310 100%);
+  --poe-rare-edge: #8a7c45;
+  --poe-unique-bg: linear-gradient(180deg, #2b1d14 0%, #14100d 100%);
+  --poe-unique-edge: #8a5630;
+  --filigree: #a4803f;
+  --topbar-bg: linear-gradient(180deg, #1f1b19 0%, #121110 100%);
+  --btn-pri-bg: linear-gradient(180deg, #dcb768 0%, #b48b41 100%);
+  --btn-pri-edge: #ecd090;
+
+  --vaal-blood: #b02a30;
+  --vaal-plaque: linear-gradient(180deg, #24211e 0%, #141312 100%);
+  --vaal-fret-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23b88f48'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-fret-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23b88f48' transform='matrix(-1 0 0 1 28 0)'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-fret-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23b88f48' transform='matrix(1 0 0 -1 0 28)'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-fret-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23b88f48' transform='matrix(-1 0 0 -1 28 28)'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8.0 0.0L9.8 3.8L13.7 2.3L12.2 6.2L16.0 8.0L12.2 9.8L13.7 13.7L9.8 12.2L8.0 16.0L6.2 12.2L2.3 13.7L3.8 9.8L0.0 8.0L3.8 6.2L2.3 2.3L6.2 3.8Z' fill='%23b88f48'/%3E%3Cpath d='M8 4.6L11.4 8 8 11.4 4.6 8Z' fill='%23c4202f' stroke='%234a0a10' stroke-width='.8'/%3E%3C/svg%3E");
+  --vaal-sep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10' viewBox='0 0 36 10'%3E%3Cpath d='M0 5H5V7.5H9V9.5H13M36 5H31V7.5H27V9.5H23M5 5V2.5H9V.5H13M31 5V2.5H27V.5H23' fill='none' stroke='%23b88f48'/%3E%3Cpath d='M18 1L22 5 18 9 14 5Z' fill='%23c4202f' stroke='%23b88f48'/%3E%3C/svg%3E");
+  --vaal-sunstone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23d2a857' stroke-opacity='.11' stroke-width='1.2'%3E%3Cpath d='M120.0 2.0L135.0 25.2L156.5 7.8L163.6 34.5L189.4 24.5L187.9 52.1L215.5 50.6L205.5 76.4L232.2 83.5L214.8 105.0L238.0 120.0L214.8 135.0L232.2 156.5L205.5 163.6L215.5 189.4L187.9 187.9L189.4 215.5L163.6 205.5L156.5 232.2L135.0 214.8L120.0 238.0L105.0 214.8L83.5 232.2L76.4 205.5L50.6 215.5L52.1 187.9L24.5 189.4L34.5 163.6L7.8 156.5L25.2 135.0L2.0 120.0L25.2 105.0L7.8 83.5L34.5 76.4L24.5 50.6L52.1 52.1L50.6 24.5L76.4 34.5L83.5 7.8L105.0 25.2Z'/%3E%3Ccircle cx='120' cy='120' r='92'/%3E%3Ccircle cx='120' cy='120' r='70'/%3E%3Ccircle cx='120' cy='120' r='54'/%3E%3Ccircle cx='120' cy='120' r='34'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(0 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(18 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(36 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(54 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(72 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(90 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(108 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(126 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(144 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(162 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(180 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(198 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(216 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(234 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(252 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(270 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(288 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(306 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(324 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(342 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(0 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(30 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(60 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(90 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(120 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(150 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(180 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(210 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(240 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(270 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(300 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(330 120 120)'/%3E%3Cpath d='M120.0 87.0L126.1 105.2L143.3 96.7L134.8 113.9L153.0 120.0L134.8 126.1L143.3 143.3L126.1 134.8L120.0 153.0L113.9 134.8L96.7 143.3L105.2 126.1L87.0 120.0L105.2 113.9L96.7 96.7L113.9 105.2Z'/%3E%3Cpath d='M120 108L132 120 120 132 108 120Z'/%3E%3C/g%3E%3C/svg%3E");
+
+  --radius: 2px;
+  --radius-sm: 2px;
+  --font: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Alegreya SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-serif: "Alegreya", "Palatino Linotype", Georgia, serif;
+  --mono: "Cascadia Code", "Consolas", monospace;
+}
+
+/* --- Style 0: Vaal (Light — temple sandstone, oxblood lines, gold) --- */
+:root[data-style="vaal"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #e2d3ba;
+  --bg-backdrop:
+    radial-gradient(ellipse 960px 560px at 50% -6%, rgba(140, 36, 28, 0.17) 0%, transparent 72%),
+    radial-gradient(ellipse 720px 460px at 88% 92%, rgba(160, 112, 36, 0.13) 0%, transparent 70%),
+    #e2d3ba;
+
+  --panel: #f8f1e3;
+  --panel-elev: #eee2cd;
+  --surface-sunken: #eaddc7;
+  --surface-header: #f1e6d2;
+  --surface-hover: #e2d1b5;
+  --surface-popover: #fdf9ef;
+  --surface-inset: #f0e6d3;
+  --surface-subtle: rgba(100, 36, 24, 0.03);
+  --surface-row-hover: rgba(130, 44, 30, 0.07);
+  --surface-card-soft: rgba(238, 226, 205, 0.72);
+  --surface-track: #d9c7aa;
+  --surface-badge: #ebdec8;
+  --row-sep: rgba(112, 40, 28, 0.16);
+  --border: rgba(112, 40, 28, 0.30);
+  --border-strong: rgba(112, 40, 28, 0.52);
+
+  --comp-btn-radius: 2px;
+  --comp-icon-radius: 2px;
+  --comp-badge-radius: 2px;
+  --comp-seg-radius: 2px;
+  --comp-seg-item-radius: 1px;
+  --comp-input-radius: 2px;
+  --comp-nav-radius: 2px;
+  --comp-sec-bg: #efe3ce;
+  --comp-sec-hover: #e2d1b5;
+  --comp-sec-border: rgba(112, 40, 28, 0.34);
+  --comp-sec-border-hover: rgba(112, 40, 28, 0.56);
+
+  --switch-bg: #cbb797;
+  --switch-knob: #ffffff;
+  --switch-on-bg: #1e8246;
+  --switch-on-border: #146334;
+  --switch-on-knob: #ffffff;
+  --comp-switch-border: 1px solid var(--border-strong);
+  --comp-switch-w: 36px;
+  --comp-switch-h: 20px;
+  --comp-switch-travel: 16px;
+  --comp-switch-sm-w: 32px;
+  --comp-switch-sm-h: 18px;
+  --comp-switch-sm-travel: 14px;
+
+  --scroll-thumb: #c6ae8b;
+  --scroll-thumb-hover: #a3835f;
+  --backdrop: rgba(44, 16, 10, 0.48);
+  --shadow-lg: 0 18px 44px rgba(56, 22, 12, 0.24);
+  --shadow-pop: 0 12px 28px rgba(56, 22, 12, 0.18);
+
+  --text: #261410;
+  --text-dim: #523a30;
+  --text-muted: #644a3e;
+
+  --gold: #6e4706;
+  --gold-strong: #5a1512;
+  --gold-bg: rgba(168, 116, 28, 0.17);
+  --accent-ink: #2a1204;
+
+  --rarity-normal: #161920;
+  --rarity-magic: #3038b8;
+  --rarity-rare: #735500;
+  --rarity-unique: #97400a;
+  --unique: var(--rarity-unique);
+  --magic: var(--rarity-magic);
+
+  --green: #125c30;
+  --green-bg: rgba(20, 99, 52, 0.12);
+  --amber: #8c3d08;
+  --amber-bg: rgba(176, 82, 10, 0.12);
+  --orange: #963b14;
+  --cyan: #0e5472;
+  --red: #a80f1e;
+  --red-bg: rgba(190, 20, 36, 0.11);
+
+  --badge-imp: #4e34a8;
+  --badge-sanc: #7c2488;
+  --badge-frac: #6c450c;
+  --badge-des: #125c30;
+  --badge-crft: #961c42;
+  --badge-mut: #931c55;
+  --badge-pseudo: #0c5c44;
+  --badge-affix: #4c3a32;
+  --missing-title: #a80f1e;
+  --missing-text: #523a30;
+  --error-text: #851818;
+  --warn-text: #7e3606;
+
+  --poe-magic-bg: linear-gradient(180deg, #cfd5ec 0%, #e7eaf2 100%);
+  --poe-magic-edge: #5c65a8;
+  --poe-rare-bg: linear-gradient(180deg, #e9e3c8 0%, #f3f2e6 100%);
+  --poe-rare-edge: #9d8b4e;
+  --poe-unique-bg: linear-gradient(180deg, #e8d6c8 0%, #f4ece6 100%);
+  --poe-unique-edge: #9d6338;
+  --filigree: #8e5a2a;
+  --topbar-bg: linear-gradient(180deg, #cfae88 0%, #e6d3b6 100%);
+  --btn-pri-bg: linear-gradient(180deg, #dcb35c 0%, #c0923c 100%);
+  --btn-pri-edge: #8a601c;
+
+  --vaal-blood: var(--gold-strong);
+  --vaal-plaque: linear-gradient(180deg, #e4d2b6 0%, #f4eada 100%);
+  --vaal-fret-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%2396601f'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-fret-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%2396601f' transform='matrix(-1 0 0 1 28 0)'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-fret-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%2396601f' transform='matrix(1 0 0 -1 0 28)'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-fret-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%2396601f' transform='matrix(-1 0 0 -1 28 28)'%3E%3Cpath d='M.5 28V.5H28'/%3E%3Cpath d='M3.5 11V3.5H11V8.5H7V6.5'/%3E%3Cpath d='M.5 20.5H3.5V14M20.5 .5V3.5H14' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --vaal-sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8.0 0.0L9.8 3.8L13.7 2.3L12.2 6.2L16.0 8.0L12.2 9.8L13.7 13.7L9.8 12.2L8.0 16.0L6.2 12.2L2.3 13.7L3.8 9.8L0.0 8.0L3.8 6.2L2.3 2.3L6.2 3.8Z' fill='%2396601f'/%3E%3Cpath d='M8 4.6L11.4 8 8 11.4 4.6 8Z' fill='%23b81a29' stroke='%234a0a10' stroke-width='.8'/%3E%3C/svg%3E");
+  --vaal-sep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10' viewBox='0 0 36 10'%3E%3Cpath d='M0 5H5V7.5H9V9.5H13M36 5H31V7.5H27V9.5H23M5 5V2.5H9V.5H13M31 5V2.5H27V.5H23' fill='none' stroke='%2396601f'/%3E%3Cpath d='M18 1L22 5 18 9 14 5Z' fill='%23b81a29' stroke='%2396601f'/%3E%3C/svg%3E");
+  --vaal-sunstone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%237a2018' stroke-opacity='.12' stroke-width='1.2'%3E%3Cpath d='M120.0 2.0L135.0 25.2L156.5 7.8L163.6 34.5L189.4 24.5L187.9 52.1L215.5 50.6L205.5 76.4L232.2 83.5L214.8 105.0L238.0 120.0L214.8 135.0L232.2 156.5L205.5 163.6L215.5 189.4L187.9 187.9L189.4 215.5L163.6 205.5L156.5 232.2L135.0 214.8L120.0 238.0L105.0 214.8L83.5 232.2L76.4 205.5L50.6 215.5L52.1 187.9L24.5 189.4L34.5 163.6L7.8 156.5L25.2 135.0L2.0 120.0L25.2 105.0L7.8 83.5L34.5 76.4L24.5 50.6L52.1 52.1L50.6 24.5L76.4 34.5L83.5 7.8L105.0 25.2Z'/%3E%3Ccircle cx='120' cy='120' r='92'/%3E%3Ccircle cx='120' cy='120' r='70'/%3E%3Ccircle cx='120' cy='120' r='54'/%3E%3Ccircle cx='120' cy='120' r='34'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(0 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(18 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(36 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(54 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(72 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(90 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(108 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(126 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(144 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(162 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(180 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(198 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(216 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(234 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(252 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(270 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(288 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(306 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(324 120 120)'/%3E%3Cpath d='M112 48V42H116V37H124V42H128V48' transform='rotate(342 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(0 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(30 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(60 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(90 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(120 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(150 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(180 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(210 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(240 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(270 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(300 120 120)'/%3E%3Cpath d='M114 82V72H126V78H120' transform='rotate(330 120 120)'/%3E%3Cpath d='M120.0 87.0L126.1 105.2L143.3 96.7L134.8 113.9L153.0 120.0L134.8 126.1L143.3 143.3L126.1 134.8L120.0 153.0L113.9 134.8L96.7 143.3L105.2 126.1L87.0 120.0L105.2 113.9L96.7 96.7L113.9 105.2Z'/%3E%3Cpath d='M120 108L132 120 120 132 108 120Z'/%3E%3C/g%3E%3C/svg%3E");
 
   --radius: 2px;
   --radius-sm: 2px;
@@ -1031,15 +1279,15 @@ body.overlay-body {
 }
 
 /* =========================================================================
-   3. STYLE 1: OBSIDIAN PoE2 + FILIGREE OVERRIDES
+   3. CARVED SHAPES SHARED BY OBSIDIAN AND VAAL (+ Obsidian splash)
    ========================================================================= */
 
 /* Engraved wrought-iron corner brackets */
-:root[data-style="poe2"] .panel,
-:root[data-style="poe2"] .pc-main-card,
-:root[data-style="poe2"] .pc-compare-pane,
-:root[data-style="poe2"] .settings-nav,
-:root[data-style="poe2"] .modal {
+:root:is([data-style="poe2"], [data-style="vaal"]) .panel,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-main-card,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-compare-pane,
+:root:is([data-style="poe2"], [data-style="vaal"]) .settings-nav,
+:root:is([data-style="poe2"], [data-style="vaal"]) .modal {
   border-radius: 0;
   border: 1px solid var(--border);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(0, 0, 0, 0.32);
@@ -1064,23 +1312,23 @@ body.overlay-body {
     bottom left, bottom left,
     bottom right, bottom right;
 }
-:root[data-style="poe2"][data-theme="light"] .panel,
-:root[data-style="poe2"][data-theme="light"] .pc-main-card,
-:root[data-style="poe2"][data-theme="light"] .pc-compare-pane,
-:root[data-style="poe2"][data-theme="light"] .settings-nav,
-:root[data-style="poe2"][data-theme="light"] .modal {
+:root:is([data-style="poe2"], [data-style="vaal"])[data-theme="light"] .panel,
+:root:is([data-style="poe2"], [data-style="vaal"])[data-theme="light"] .pc-main-card,
+:root:is([data-style="poe2"], [data-style="vaal"])[data-theme="light"] .pc-compare-pane,
+:root:is([data-style="poe2"], [data-style="vaal"])[data-theme="light"] .settings-nav,
+:root:is([data-style="poe2"], [data-style="vaal"])[data-theme="light"] .modal {
   box-shadow: 0 4px 14px rgba(24, 30, 44, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
 /* Carved topbar with double rule and diamond active-tab sigil */
-:root[data-style="poe2"] .topbar {
+:root:is([data-style="poe2"], [data-style="vaal"]) .topbar {
   background: var(--topbar-bg);
   border-bottom: 1px solid var(--border-strong);
   padding: 0 16px;
   height: 46px;
   position: relative;
 }
-:root[data-style="poe2"] .topbar::after {
+:root:is([data-style="poe2"], [data-style="vaal"]) .topbar::after {
   content: "";
   position: absolute;
   left: 0;
@@ -1091,14 +1339,14 @@ body.overlay-body {
   opacity: 0.65;
   pointer-events: none;
 }
-:root[data-style="poe2"] .brand-title {
+:root:is([data-style="poe2"], [data-style="vaal"]) .brand-title {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 500;
   letter-spacing: 0.12em;
   color: var(--gold-strong);
 }
-:root[data-style="poe2"] .tabs {
+:root:is([data-style="poe2"], [data-style="vaal"]) .tabs {
   background: transparent;
   border: none;
   padding: 0;
@@ -1107,7 +1355,7 @@ body.overlay-body {
   align-items: stretch;
   margin-left: 10px;
 }
-:root[data-style="poe2"] .tab {
+:root:is([data-style="poe2"], [data-style="vaal"]) .tab {
   position: relative;
   border-radius: 0;
   padding: 0 14px;
@@ -1117,12 +1365,12 @@ body.overlay-body {
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
-:root[data-style="poe2"] .tab.active {
+:root:is([data-style="poe2"], [data-style="vaal"]) .tab.active {
   background: linear-gradient(180deg, rgba(182, 191, 207, 0.02) 0%, rgba(182, 191, 207, 0.12) 100%);
   color: var(--gold-strong);
   box-shadow: none;
 }
-:root[data-style="poe2"] .tab.active::after {
+:root:is([data-style="poe2"], [data-style="vaal"]) .tab.active::after {
   content: "";
   position: absolute;
   left: 0;
@@ -1131,7 +1379,7 @@ body.overlay-body {
   height: 2px;
   background: linear-gradient(90deg, transparent 0%, var(--gold-strong) 25%, var(--gold-strong) 75%, transparent 100%);
 }
-:root[data-style="poe2"] .tab.active::before {
+:root:is([data-style="poe2"], [data-style="vaal"]) .tab.active::before {
   content: "";
   position: absolute;
   left: 50%;
@@ -1144,139 +1392,139 @@ body.overlay-body {
   z-index: 2;
 }
 
-:root[data-style="poe2"] .panel-title,
-:root[data-style="poe2"] .card-title,
-:root[data-style="poe2"] .settings-nav-label,
-:root[data-style="poe2"] .settings-subhead,
-:root[data-style="poe2"] .shortcut-group-title,
-:root[data-style="poe2"] .modal-header h3,
-:root[data-style="poe2"] .rates-tag,
-:root[data-style="poe2"] .searches-table th,
-:root[data-style="poe2"] .pc-results-table th,
-:root[data-style="poe2"] .pc-mod-group-hdr,
-:root[data-style="poe2"] .pc-cmp-group-hdr,
-:root[data-style="poe2"] .pc-cmp-missing-title,
-:root[data-style="poe2"] .minsp-stat-lbl,
-:root[data-style="poe2"] .log-drawer-title {
+:root:is([data-style="poe2"], [data-style="vaal"]) .panel-title,
+:root:is([data-style="poe2"], [data-style="vaal"]) .card-title,
+:root:is([data-style="poe2"], [data-style="vaal"]) .settings-nav-label,
+:root:is([data-style="poe2"], [data-style="vaal"]) .settings-subhead,
+:root:is([data-style="poe2"], [data-style="vaal"]) .shortcut-group-title,
+:root:is([data-style="poe2"], [data-style="vaal"]) .modal-header h3,
+:root:is([data-style="poe2"], [data-style="vaal"]) .rates-tag,
+:root:is([data-style="poe2"], [data-style="vaal"]) .searches-table th,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-results-table th,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mod-group-hdr,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-group-hdr,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-missing-title,
+:root:is([data-style="poe2"], [data-style="vaal"]) .minsp-stat-lbl,
+:root:is([data-style="poe2"], [data-style="vaal"]) .log-drawer-title {
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: 0.08em;
 }
 /* Display font for PoE2 action buttons outside dense numeric toolbars */
-:root[data-style="poe2"] .btn:not(.btn-icon) {
+:root:is([data-style="poe2"], [data-style="vaal"]) .btn:not(.btn-icon) {
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: 0.05em;
 }
-:root[data-style="poe2"] .pc-quick-btns .btn {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-quick-btns .btn {
   font-family: var(--font);
   font-weight: 600;
   letter-spacing: 0;
 }
-:root[data-style="poe2"] .pc-mini-btn,
-:root[data-style="poe2"] input[type="text"],
-:root[data-style="poe2"] input[type="password"],
-:root[data-style="poe2"] input[type="number"],
-:root[data-style="poe2"] textarea,
-:root[data-style="poe2"] select {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mini-btn,
+:root:is([data-style="poe2"], [data-style="vaal"]) input[type="text"],
+:root:is([data-style="poe2"], [data-style="vaal"]) input[type="password"],
+:root:is([data-style="poe2"], [data-style="vaal"]) input[type="number"],
+:root:is([data-style="poe2"], [data-style="vaal"]) textarea,
+:root:is([data-style="poe2"], [data-style="vaal"]) select {
   border-radius: 2px;
 }
-:root[data-style="poe2"] .subtab,
-:root[data-style="poe2"] .pc-seg-btn,
-:root[data-style="poe2"] .pc-mode-tab,
-:root[data-style="poe2"] .theme-seg-btn,
-:root[data-style="poe2"] .style-seg-btn {
+:root:is([data-style="poe2"], [data-style="vaal"]) .subtab,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-seg-btn,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mode-tab,
+:root:is([data-style="poe2"], [data-style="vaal"]) .theme-seg-btn,
+:root:is([data-style="poe2"], [data-style="vaal"]) .style-seg-btn {
   font-family: var(--font-display);
   letter-spacing: 0.04em;
 }
-:root[data-style="poe2"] .pc-chip,
-:root[data-style="poe2"] .pc-meta-pill,
-:root[data-style="poe2"] .pill,
-:root[data-style="poe2"] .cat-pill,
-:root[data-style="poe2"] .status-chip,
-:root[data-style="poe2"] .pc-btn-pin {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-chip,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-meta-pill,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pill,
+:root:is([data-style="poe2"], [data-style="vaal"]) .cat-pill,
+:root:is([data-style="poe2"], [data-style="vaal"]) .status-chip,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-btn-pin {
   border-radius: 2px;
 }
 
 /* Authentic PoE2 rarity item header plaques */
-:root[data-style="poe2"] .pc-item-header {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-item-header {
   background: var(--poe-rare-bg);
   border-top: none;
   border-bottom: 1px solid var(--poe-rare-edge);
   text-align: center;
   padding: 11px 16px 9px;
 }
-:root[data-style="poe2"] .pc-item-header.rarity-magic {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-item-header.rarity-magic {
   background: var(--poe-magic-bg);
   border-bottom-color: var(--poe-magic-edge);
 }
-:root[data-style="poe2"] .pc-item-header.rarity-unique {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-item-header.rarity-unique {
   background: var(--poe-unique-bg);
   border-bottom-color: var(--poe-unique-edge);
 }
-:root[data-style="poe2"] .pc-item-header.rarity-normal {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-item-header.rarity-normal {
   background: linear-gradient(180deg, #1b1e25 0%, #101216 100%);
   border-bottom-color: var(--border-strong);
 }
-:root[data-style="poe2"][data-theme="light"] .pc-item-header.rarity-normal {
+:root:is([data-style="poe2"], [data-style="vaal"])[data-theme="light"] .pc-item-header.rarity-normal {
   background: linear-gradient(180deg, #dfe3ea 0%, #f1f2f5 100%);
   border-bottom-color: var(--border-strong);
 }
-:root[data-style="poe2"] .pc-header-top {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-header-top {
   flex-direction: column;
   align-items: center;
   gap: 5px;
 }
-:root[data-style="poe2"] .pc-header-top > div:first-child {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-header-top > div:first-child {
   width: 100%;
   text-align: center;
 }
-:root[data-style="poe2"] .pc-header-controls {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-header-controls {
   justify-content: center;
 }
-:root[data-style="poe2"] .pc-item-title {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-item-title {
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 500;
   letter-spacing: 0.04em;
 }
-:root[data-style="poe2"] .pc-item-sub {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-item-sub {
   font-family: var(--font-serif);
   font-style: italic;
 }
-:root[data-style="poe2"] .pc-badges-row {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-badges-row {
   justify-content: center;
 }
 /* Keep Price Check valuation numbers in clean tabular UI font (matching all other numbers on screen) */
-:root[data-style="poe2"] .pc-est-price {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-est-price {
   font-family: var(--font);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-:root[data-style="poe2"] .pc-cmp-header {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-header {
   background: var(--poe-rare-bg);
   border-bottom: 1px solid var(--poe-rare-edge);
   text-align: center;
 }
-:root[data-style="poe2"] .pc-cmp-header:has(.rarity-magic) {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-header:has(.rarity-magic) {
   background: var(--poe-magic-bg);
   border-bottom-color: var(--poe-magic-edge);
 }
-:root[data-style="poe2"] .pc-cmp-header:has(.rarity-unique) {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-header:has(.rarity-unique) {
   background: var(--poe-unique-bg);
   border-bottom-color: var(--poe-unique-edge);
 }
-:root[data-style="poe2"] .pc-cmp-name,
-:root[data-style="poe2"] .insp-name,
-:root[data-style="poe2"] .m-item-name,
-:root[data-style="poe2"] .feed-item-name,
-:root[data-style="poe2"] .pc-hist-name {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-name,
+:root:is([data-style="poe2"], [data-style="vaal"]) .insp-name,
+:root:is([data-style="poe2"], [data-style="vaal"]) .m-item-name,
+:root:is([data-style="poe2"], [data-style="vaal"]) .feed-item-name,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-hist-name {
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: 0.03em;
 }
-:root[data-style="poe2"] .pc-cmp-sub {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-sub {
   justify-content: center;
 }
 
@@ -1300,20 +1548,20 @@ body.overlay-body {
   flex-wrap: nowrap;
 }
 
-:root[data-style="poe2"] .overlay-shell .pc-main-card,
-:root[data-style="poe2"] .overlay-shell .pc-compare-pane {
+:root:is([data-style="poe2"], [data-style="vaal"]) .overlay-shell .pc-main-card,
+:root:is([data-style="poe2"], [data-style="vaal"]) .overlay-shell .pc-compare-pane {
   box-shadow: none;
 }
-:root[data-style="poe2"] .pc-workbench.overlay-mode .pc-item-header {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-workbench.overlay-mode .pc-item-header {
   text-align: left;
   padding: 10px 14px 9px;
 }
-:root[data-style="poe2"] .pc-workbench.overlay-mode .pc-badges-row {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-workbench.overlay-mode .pc-badges-row {
   justify-content: flex-start;
 }
 
 /* Diamond passive-tree checkboxes in PoE2 style */
-:root[data-style="poe2"] input[type="checkbox"]:not(.switch-input) {
+:root:is([data-style="poe2"], [data-style="vaal"]) input[type="checkbox"]:not(.switch-input) {
   appearance: none;
   -webkit-appearance: none;
   width: 11px;
@@ -1326,24 +1574,24 @@ body.overlay-body {
   margin: 0 5px 0 4px;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
-:root[data-style="poe2"] input[type="checkbox"]:not(.switch-input):checked {
+:root:is([data-style="poe2"], [data-style="vaal"]) input[type="checkbox"]:not(.switch-input):checked {
   background: var(--gold-strong);
   border-color: var(--gold-strong);
   box-shadow: inset 0 0 0 2px var(--panel);
 }
 
 /* Tapered diamond sigil separators between mod groups */
-:root[data-style="poe2"] .pc-mod-row {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mod-row {
   padding-left: 10px;
 }
-:root[data-style="poe2"] .pc-mod-group + .pc-mod-group,
-:root[data-style="poe2"] .pc-cmp-group + .pc-cmp-group {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mod-group + .pc-mod-group,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-group + .pc-cmp-group {
   border-top: none;
   padding-top: 14px;
   position: relative;
 }
-:root[data-style="poe2"] .pc-mod-group + .pc-mod-group::before,
-:root[data-style="poe2"] .pc-cmp-group + .pc-cmp-group::before {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mod-group + .pc-mod-group::before,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-group + .pc-cmp-group::before {
   content: "";
   position: absolute;
   top: 5px;
@@ -1353,8 +1601,8 @@ body.overlay-body {
   background: linear-gradient(90deg, transparent 0%, var(--filigree) 44%, transparent 48%, transparent 52%, var(--filigree) 56%, transparent 100%);
   opacity: 0.65;
 }
-:root[data-style="poe2"] .pc-mod-group + .pc-mod-group::after,
-:root[data-style="poe2"] .pc-cmp-group + .pc-cmp-group::after {
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-mod-group + .pc-mod-group::after,
+:root:is([data-style="poe2"], [data-style="vaal"]) .pc-cmp-group + .pc-cmp-group::after {
   content: "";
   position: absolute;
   top: 2.5px;
@@ -1399,6 +1647,105 @@ body.overlay-body {
 :root[data-style="poe2"] .vaal-sub {
   font-family: var(--font-serif);
   font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* =========================================================================
+   3b. STYLE 0: VAAL ORNAMENTS (on top of the carved shapes shared above)
+   ========================================================================= */
+
+/* Step-fret corners, carved like the glyphs on the heart */
+:root[data-style="vaal"] :is(.panel, .pc-main-card, .pc-compare-pane, .settings-nav, .modal) {
+  background-image: var(--vaal-fret-tl), var(--vaal-fret-tr), var(--vaal-fret-bl), var(--vaal-fret-br);
+  background-size: 28px 28px;
+  background-position: top left, top right, bottom left, bottom right;
+}
+/* Sun stone, faintly carved into the calmer panels (never behind tables) */
+:root[data-style="vaal"] :is(.market-inspector-panel, .pc-compare-pane, .settings-nav) {
+  background-image: var(--vaal-fret-tl), var(--vaal-fret-tr), var(--vaal-fret-bl), var(--vaal-fret-br), var(--vaal-sunstone);
+  background-size: 28px 28px, 28px 28px, 28px 28px, 28px 28px, 196px 196px;
+  background-position: top left, top right, bottom left, bottom right, center bottom 24px;
+}
+/* These headers are opaque, so they carry the top corners themselves */
+:root[data-style="vaal"][data-theme] :is(.pc-item-header, .pc-cmp-header):is(*, .rarity-normal) {
+  --vaal-hdr: var(--poe-rare-bg);
+  background: var(--vaal-fret-tl) top left / 28px no-repeat, var(--vaal-fret-tr) top right / 28px no-repeat, var(--vaal-hdr);
+}
+:root[data-style="vaal"][data-theme] .pc-item-header.rarity-normal { --vaal-hdr: var(--vaal-plaque); }
+:root[data-style="vaal"][data-theme] :is(.pc-item-header.rarity-magic, .pc-cmp-header:has(.rarity-magic)) { --vaal-hdr: var(--poe-magic-bg); }
+:root[data-style="vaal"][data-theme] :is(.pc-item-header.rarity-unique, .pc-cmp-header:has(.rarity-unique)) { --vaal-hdr: var(--poe-unique-bg); }
+/* The overlay's title and buttons sit in those corners */
+:root[data-style="vaal"][data-theme] .pc-workbench.overlay-mode .pc-item-header { background: var(--vaal-hdr); }
+
+:root[data-style="vaal"] .overlay-shell .pc-main-card { background-image: none; }
+
+/* Plain top bar: only a dark red underline marks the active tab */
+:root[data-style="vaal"] .topbar::after,
+:root[data-style="vaal"] .tab.active::before {
+  content: none;
+}
+:root[data-style="vaal"] .tab.active {
+  background: linear-gradient(180deg, transparent 0%, var(--gold-bg) 100%);
+}
+
+:root[data-style="vaal"] .tab.active::after {
+  background: linear-gradient(90deg, transparent 0%, var(--vaal-blood) 25%, var(--vaal-blood) 75%, transparent 100%);
+}
+:root[data-style="vaal"][data-theme="dark"] .topbar {
+  border-bottom-color: rgba(150, 40, 42, 0.55);
+}
+
+/* Ruby sunburst in front of section titles */
+:root[data-style="vaal"] :is(.panel-title, .card-title, .modal-header h3)::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  background: var(--vaal-sun) center / contain no-repeat;
+}
+
+/* Stepped-temple divider with a ruby between mod groups */
+:root[data-style="vaal"] :is(.pc-mod-group + .pc-mod-group, .pc-cmp-group + .pc-cmp-group)::after {
+  top: 0.5px;
+  width: 36px;
+  height: 10px;
+  transform: translateX(-50%);
+  border: none;
+  background: var(--vaal-sep) center / contain no-repeat;
+}
+
+/* Splash: the heart in front of the sun stone */
+:root[data-style="vaal"][data-theme] .vaal-splash {
+  background-color: var(--bg);
+  background-image: var(--vaal-sunstone), radial-gradient(ellipse 55% 52% at 50% 44%, rgba(150, 26, 30, 0.30) 0%, transparent 78%);
+  background-repeat: no-repeat;
+  background-size: 620px 620px, auto;
+  background-position: center calc(50% - 40px), center;
+}
+:root[data-style="vaal"] .vaal-splash::before {
+  border-color: var(--border);
+  background-image: var(--vaal-fret-tl), var(--vaal-fret-tr), var(--vaal-fret-bl), var(--vaal-fret-br);
+  background-repeat: no-repeat;
+  background-size: 56px 56px;
+  background-position: top left, top right, bottom left, bottom right;
+}
+:root[data-style="vaal"] .vaal-splash::after {
+  content: none;
+}
+:root[data-style="vaal"] .vaal-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+:root[data-style="vaal"] .vaal-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0.04em;
   font-size: 13px;
@@ -1876,7 +2223,7 @@ body.overlay-body {
   padding-bottom: 2px;
 }
 /* Obsidian draws these in its display font, which is already centred */
-:root[data-style="poe2"] :is(.insp-actions, .settings-footer, .modal-actions, .btn-row:has(.btn-gold)) .btn:not(.btn-gold) { padding-bottom: 0; }
+:root:is([data-style="poe2"], [data-style="vaal"]) :is(.insp-actions, .settings-footer, .modal-actions, .btn-row:has(.btn-gold)) .btn:not(.btn-gold) { padding-bottom: 0; }
 
 /* Glass, "Apple" backdrop: a soft built-in tint instead of desktop Acrylic */
 :root[data-style="apple"][data-glass-backdrop="studio"] {

@@ -189,11 +189,9 @@ var markupRe = regexp.MustCompile(`\[(?:[^\[\]|]+\|)?([^\[\]|]+)\]`)
 // CleanMarkup strips PoE2's "[Internal|Display]"/"[Display]" markup down to display text.
 func CleanMarkup(s string) string { return markupRe.ReplaceAllString(s, "$1") }
 
-func cleanMarkup(s string) string { return CleanMarkup(s) }
-
 // Format renders a property as "Name: v1, v2", or "" for value-less category headers.
 func (p Property) Format() string {
-	name := cleanMarkup(p.Name)
+	name := CleanMarkup(p.Name)
 	var vals []string
 	for _, v := range p.Values {
 		if len(v) > 0 {
@@ -249,7 +247,7 @@ func (it Item) AllMods() []string {
 	var out []string
 	add := func(ms []Mod) {
 		for _, m := range ms {
-			if t := cleanMarkup(m.Text); t != "" {
+			if t := CleanMarkup(m.Text); t != "" {
 				out = append(out, t)
 			}
 		}

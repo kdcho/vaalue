@@ -20,7 +20,7 @@ func TestCoreAppZeroConfigThemeAndSettings(t *testing.T) {
 	t.Cleanup(func() { app.Shutdown(nil) })
 
 	snap := app.GetState()
-	if snap.Settings.Theme != "dark" || snap.Settings.UIStyle != "poe2" || snap.Settings.UIGlassBackdrop != "acrylic" || snap.Settings.OverlayKeepDark {
+	if snap.Settings.Theme != "dark" || snap.Settings.UIStyle != "vaal" || snap.Settings.UIGlassBackdrop != "acrylic" || snap.Settings.OverlayKeepDark {
 		t.Fatalf("unexpected default theme settings: %+v", snap.Settings)
 	}
 	if snap.TradeSignedIn {
@@ -46,6 +46,9 @@ func TestCoreAppZeroConfigThemeAndSettings(t *testing.T) {
 		{"glass", "apple"},
 		{"apple", "apple"},
 		{"clean", "clean"},
+		{"poe2", "poe2"},
+		{"vaal", "vaal"},
+		{"unknown", "vaal"},
 	} {
 		snap, err = app.SetUIStyle(tc.in)
 		if err != nil {

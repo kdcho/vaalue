@@ -155,7 +155,7 @@ func New(assets fs.FS, cb Callbacks) (*Overlay, error) {
 		autoSearch: true,
 		fontScale:  100,
 		theme:      "dark",
-		uiStyle:    "poe2",
+		uiStyle:    "vaal",
 	}
 
 	cb.OnHide = ov.Hide

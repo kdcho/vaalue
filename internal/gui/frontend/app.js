@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
 
   let state = null;
+  let setupUI = null;
   let activeTab = "pricecheck";
   let activeSettingsSec = "general";
   let logOpen = false;
@@ -11,7 +12,7 @@
   let tradeRatesBusy = false;
   let settingsDirty = false;
   let pendingTheme = "dark";
-  let pendingStyle = "poe2";
+  let pendingStyle = "vaal";
   let pendingGlassBackdrop = "acrylic";
 
   // Market Discovery tab state (lazy-loaded on first open)
@@ -28,18 +29,8 @@
   let activeHistoryId = null;
   let pcHasLoadedItem = false;
 
-  // --- Shared Formatters ---
-  function esc(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function highlightNumbers(str) {
-    return esc(str).replace(/(\([-+]?\d+(?:\.\d+)?--?[-+]?\d+(?:\.\d+)?\)%?|[+-]?\d+(?:\.\d+)?%?)/g, '<span class="mod-num">$1</span>');
-  }
+  // --- Shared Formatters (reused from PriceCheckUI where shared with overlay) ---
+  const { esc, highlightNumbers, rarityClass } = window.PriceCheckUI;
 
   function fmtInt(n) {
     return Math.round(Number(n) || 0).toLocaleString("en-US");
@@ -63,17 +54,6 @@
     if (!unixMs) return "";
     const d = new Date(unixMs);
     return d.toTimeString().slice(0, 8);
-  }
-
-  function rarityClass(rarity) {
-    switch ((rarity || "").toLowerCase()) {
-      case "unique": return "rarity-unique";
-      case "magic": return "rarity-magic";
-      case "normal": return "rarity-normal";
-      case "currency": return "rarity-currency";
-      case "gem": return "rarity-gem";
-      default: return "rarity-rare";
-    }
   }
 
   // --- Theme & Typography ---
@@ -103,20 +83,21 @@
     if (keepDarkRow) {
       keepDarkRow.classList.toggle("hidden", t !== "light");
     }
+    $("setup-keep-dark-row")?.classList.toggle("hidden", t !== "light");
     if (changed && pcUI && pcUI.refreshTheme) pcUI.refreshTheme();
   }
 
-  const VALID_STYLES = new Set(["poe2", "apple", "clean"]);
+  const VALID_STYLES = new Set(["vaal", "poe2", "apple", "clean"]);
   const VALID_GLASS_BACKDROPS = new Set(["acrylic", "studio"]);
 
   function applyUIStyle(style) {
     const normalized = style === "glass" ? "apple" : style;
-    const st = VALID_STYLES.has(normalized) ? normalized : "poe2";
+    const st = VALID_STYLES.has(normalized) ? normalized : "vaal";
     const changed = document.documentElement.dataset.style !== st || pendingStyle !== st;
     pendingStyle = st;
     document.documentElement.dataset.style = st;
     localStorage.setItem("vaalue.style", st);
-    document.querySelectorAll(".style-seg-btn").forEach((b) => {
+    document.querySelectorAll("[data-style-choice]").forEach((b) => {
       const isMatch = b.dataset.styleChoice === st;
       b.classList.toggle("active", isMatch);
       b.setAttribute("aria-checked", String(isMatch));
@@ -143,6 +124,11 @@
   function applyFontScale(pct) {
     const clamped = Math.max(85, Math.min(150, parseInt(pct, 10) || 100));
     document.documentElement.style.zoom = String(clamped / 100);
+    document.querySelectorAll("[data-font-choice]").forEach((b) => {
+      const isMatch = Number(b.dataset.fontChoice) === clamped;
+      b.classList.toggle("active", isMatch);
+      b.setAttribute("aria-checked", String(isMatch));
+    });
   }
 
   function setSettingsDirty(dirty) {
@@ -226,7 +212,7 @@
     renderStatus();
 
     if (!settingsDirty && state.settings) {
-      applyUIStyle(state.settings.uiStyle || "poe2");
+      applyUIStyle(state.settings.uiStyle || "vaal");
       applyGlassBackdrop(state.settings.uiGlassBackdrop || "acrylic");
       applyTheme(state.settings.theme || "dark");
       if (state.settings.fontScale) applyFontScale(state.settings.fontScale);
@@ -252,6 +238,12 @@
         ? "Off"
         : (state.settings.hideoutHotkey || "F5");
     }
+    maybeStartSetup();
+  }
+
+  // First start: open the setup wizard once the splash is out of the way.
+  function maybeStartSetup() {
+    if (state?.setupNeeded && setupUI && !$("vaal-splash")) setupUI.openOnce();
   }
 
   function fmtRate(v) {
@@ -463,7 +455,7 @@
     const s = state?.settings;
     if (!s) return;
 
-    applyUIStyle(s.uiStyle || "poe2");
+    applyUIStyle(s.uiStyle || "vaal");
     applyGlassBackdrop(s.uiGlassBackdrop || "acrylic");
     applyTheme(s.theme || "dark");
     if ($("set-overlay-keep-dark")) $("set-overlay-keep-dark").checked = !!s.overlayKeepDark;
@@ -947,6 +939,15 @@
 
   // --- Wire UI Listeners ---
   function bindListeners() {
+    bindNavigationAndThemeListeners();
+    bindPriceCheckAndSyncListeners();
+    bindAuthAndLogListeners();
+    bindMarketListeners();
+    bindSettingsFormListeners();
+    bindGlobalShortcutListeners();
+  }
+
+  function bindNavigationAndThemeListeners() {
     document.querySelectorAll(".tab").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
@@ -970,10 +971,10 @@
       }
     });
 
-    document.querySelectorAll(".style-seg-btn").forEach((btn) => {
+    document.querySelectorAll("[data-style-choice]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const raw = btn.dataset.styleChoice;
-        const next = VALID_STYLES.has(raw) ? raw : "poe2";
+        const next = VALID_STYLES.has(raw) ? raw : "vaal";
         if (next === pendingStyle && state?.settings?.uiStyle === next) return;
         applyUIStyle(next);
         try {
@@ -1041,7 +1042,9 @@
         } catch (_) {}
       }
     });
+  }
 
+  function bindPriceCheckAndSyncListeners() {
     $("btn-pc-from-clip")?.addEventListener("click", () => priceCheckRawText("", "unique"));
     $("pc-paste-input")?.addEventListener("paste", () => {
       setTimeout(() => {
@@ -1117,7 +1120,24 @@
     });
 
     $("btn-trade-rates-refresh")?.addEventListener("click", refreshTradeSiteRatesNow);
+  }
 
+  function openConfigEditor() {
+    api().OpenConfigFile().catch((e) => showStatus("✗ " + e));
+  }
+
+  async function reloadConfigNow() {
+    try { render(await api().ReloadConfig()); } catch (e) { showStatus("✗ " + e); }
+  }
+
+  function toggleHelpModal(force) {
+    const el = $("help-modal");
+    if (!el) return;
+    if (typeof force === "boolean") el.classList.toggle("hidden", !force);
+    else el.classList.toggle("hidden");
+  }
+
+  function bindAuthAndLogListeners() {
     $("btn-banner-browser")?.addEventListener("click", openTradeBrowser);
     $("btn-trade-browser")?.addEventListener("click", openTradeBrowser);
     $("btn-trade-signout")?.addEventListener("click", signOutTrade);
@@ -1139,25 +1159,17 @@
       api().OpenLogFile().catch((e) => showStatus("✗ " + e));
     });
 
-    const openEditor = () => api().OpenConfigFile().catch((e) => showStatus("✗ " + e));
-    const reloadCfg = async () => {
-      try { render(await api().ReloadConfig()); } catch (e) { showStatus("✗ " + e); }
-    };
-    $("btn-set-open-toml")?.addEventListener("click", openEditor);
-    $("btn-set-reload")?.addEventListener("click", reloadCfg);
+    $("btn-set-open-toml")?.addEventListener("click", openConfigEditor);
+    $("btn-set-reload")?.addEventListener("click", reloadConfigNow);
 
-    const toggleHelp = (force) => {
-      const el = $("help-modal");
-      if (!el) return;
-      if (typeof force === "boolean") el.classList.toggle("hidden", !force);
-      else el.classList.toggle("hidden");
-    };
-    $("btn-help")?.addEventListener("click", () => toggleHelp(true));
-    $("help-close")?.addEventListener("click", () => toggleHelp(false));
+    $("btn-help")?.addEventListener("click", () => toggleHelpModal(true));
+    $("help-close")?.addEventListener("click", () => toggleHelpModal(false));
     $("help-modal")?.addEventListener("click", (ev) => {
-      if (ev.target === $("help-modal")) toggleHelp(false);
+      if (ev.target === $("help-modal")) toggleHelpModal(false);
     });
+  }
 
+  function bindMarketListeners() {
     document.querySelectorAll(".subtab").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".subtab").forEach((b) => {
@@ -1239,7 +1251,48 @@
         showStatus("✗ " + e);
       }
     });
+  }
 
+  function collectSettingsDTO() {
+    const parseClampedInt = (id, fallback, lo, hi) => {
+      const v = parseInt($(id)?.value, 10);
+      if (Number.isNaN(v)) return fallback;
+      return hi !== undefined ? Math.max(lo, Math.min(hi, v)) : Math.max(lo, v);
+    };
+    const dimBelow = parseFloat($("set-rt-dim-below")?.value);
+    return {
+      editor: $("set-editor")?.value || "",
+      fontScale: parseInt($("set-font-scale")?.value, 10) || 100,
+      theme: pendingTheme,
+      uiStyle: pendingStyle,
+      uiGlassBackdrop: pendingGlassBackdrop,
+      overlayKeepDark: $("set-overlay-keep-dark")?.checked ?? false,
+      showLogButton: $("set-debug-mode")?.checked ?? false,
+      hideoutHotkeyEnabled: $("set-hideout-hk-enabled")?.checked ?? true,
+      hideoutHotkey: $("set-hideout-hk")?.value || "F5",
+      priceCheck: {
+        enabled: $("set-pc-enabled")?.checked ?? true,
+        overlayEnabled: $("set-pc-overlay")?.checked ?? true,
+        hotkey: $("set-pc-hotkey")?.value || "Ctrl+D",
+        defaultStatus: $("set-pc-status")?.value || "securable",
+        rollTolerancePct: parseClampedInt("set-pc-tol", 15, 0, 60),
+        autoSearch: $("set-pc-autosearch")?.checked ?? true,
+        normalizeQuality: $("set-pc-norm-q20")?.checked ?? true,
+        debounceMs: 450,
+        restoreClipboard: $("set-pc-restore-clip")?.checked ?? true,
+        saveHistory: $("set-pc-save-hist")?.checked ?? true,
+      },
+      ritual: {
+        enabled: $("set-rt-enabled")?.checked ?? true,
+        hotkey: $("set-rt-hotkey")?.value || "F6",
+        autoDetect: $("set-rt-auto")?.checked ?? false,
+        dimEnabled: $("set-rt-dim-enabled")?.checked ?? true,
+        dimBelowEx: Number.isNaN(dimBelow) ? 10 : Math.max(0, dimBelow),
+      },
+    };
+  }
+
+  function bindSettingsFormListeners() {
     const instantAppearanceIds = new Set(["set-font-scale", "set-overlay-keep-dark"]);
     async function saveAppearancePatch(patch) {
       if (!state?.settings) return;
@@ -1258,6 +1311,16 @@
         $("settings-msg").textContent = "Error: " + e;
       }
     }
+
+    setupUI = window.SetupUI?.create({ api, getState: () => state, render, showStatus, saveAppearance: saveAppearancePatch });
+    $("btn-run-setup")?.addEventListener("click", () => {
+      if (settingsDirty) {
+        $("settings-msg").textContent = "Save or discard your changes first";
+        setTimeout(() => { $("settings-msg").textContent = ""; }, 2500);
+        return;
+      }
+      setupUI?.open();
+    });
 
     document.querySelectorAll("#view-settings input, #view-settings textarea, #view-settings select").forEach((el) => {
       if (instantAppearanceIds.has(el.id)) return;
@@ -1286,45 +1349,9 @@
       setTimeout(() => { $("settings-msg").textContent = ""; }, 2000);
     });
     $("btn-save-settings")?.addEventListener("click", async () => {
-      const dto = {
-        editor: $("set-editor")?.value || "",
-        fontScale: parseInt($("set-font-scale")?.value, 10) || 100,
-        theme: pendingTheme,
-        uiStyle: pendingStyle,
-        uiGlassBackdrop: pendingGlassBackdrop,
-        overlayKeepDark: $("set-overlay-keep-dark")?.checked ?? false,
-        showLogButton: $("set-debug-mode")?.checked ?? false,
-        hideoutHotkeyEnabled: $("set-hideout-hk-enabled")?.checked ?? true,
-        hideoutHotkey: $("set-hideout-hk")?.value || "F5",
-        priceCheck: {
-          enabled: $("set-pc-enabled")?.checked ?? true,
-          overlayEnabled: $("set-pc-overlay")?.checked ?? true,
-          hotkey: $("set-pc-hotkey")?.value || "Ctrl+D",
-          defaultStatus: $("set-pc-status")?.value || "securable",
-          rollTolerancePct: (() => {
-            const v = parseInt($("set-pc-tol")?.value, 10);
-            return Number.isNaN(v) ? 15 : Math.max(0, Math.min(60, v));
-          })(),
-          autoSearch: $("set-pc-autosearch")?.checked ?? true,
-          normalizeQuality: $("set-pc-norm-q20")?.checked ?? true,
-          debounceMs: 450,
-          restoreClipboard: $("set-pc-restore-clip")?.checked ?? true,
-          saveHistory: $("set-pc-save-hist")?.checked ?? true,
-        },
-        ritual: {
-          enabled: $("set-rt-enabled")?.checked ?? true,
-          hotkey: $("set-rt-hotkey")?.value || "F6",
-          autoDetect: $("set-rt-auto")?.checked ?? false,
-          dimEnabled: $("set-rt-dim-enabled")?.checked ?? true,
-          dimBelowEx: (() => {
-            const v = parseFloat($("set-rt-dim-below")?.value);
-            return Number.isNaN(v) ? 10 : Math.max(0, v);
-          })(),
-        },
-      };
       try {
         setSettingsDirty(false);
-        const snap = await api().SaveSettings(dto);
+        const snap = await api().SaveSettings(collectSettingsDTO());
         render(snap);
         $("settings-msg").textContent = "Saved & applied";
         setTimeout(() => { $("settings-msg").textContent = ""; }, 2500);
@@ -1332,25 +1359,28 @@
         $("settings-msg").textContent = "Error: " + e;
       }
     });
+  }
 
+  function bindGlobalShortcutListeners() {
     document.addEventListener("keydown", (ev) => {
+      if (setupUI?.isOpen()) return;
       if (ev.key === "Escape") {
         if ($("help-modal") && !$("help-modal").classList.contains("hidden")) {
-          toggleHelp(false);
+          toggleHelpModal(false);
           return;
         }
       }
       const tag = (ev.target && ev.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (ev.key === "?") {
-        toggleHelp();
+        toggleHelpModal();
         return;
       }
       if ($("help-modal") && !$("help-modal").classList.contains("hidden")) return;
 
       const k = ev.key.toLowerCase();
-      if (k === "e") openEditor();
-      else if (k === "r") reloadCfg();
+      if (k === "e") openConfigEditor();
+      else if (k === "r") reloadConfigNow();
     });
   }
 
@@ -1367,7 +1397,10 @@
       dismissed = true;
       window.removeEventListener("keydown", onKey);
       el.classList.add("is-leaving");
-      setTimeout(() => el.remove(), 480);
+      setTimeout(() => {
+        el.remove();
+        maybeStartSetup();
+      }, 480);
     };
     const onKey = () => dismiss();
     el.addEventListener("click", dismiss);
@@ -1376,7 +1409,7 @@
   }
 
   async function init() {
-    applyUIStyle(localStorage.getItem("vaalue.style") || "poe2");
+    applyUIStyle(localStorage.getItem("vaalue.style") || "vaal");
     applyGlassBackdrop(localStorage.getItem("vaalue.glassBackdrop") || "acrylic");
     applyTheme(localStorage.getItem("vaalue.theme") || "dark");
     initSplash();

@@ -113,14 +113,14 @@ func main() {
 			app.Startup(ctx)
 			applyWindowIcon()
 			if cfg := app.CurrentConfig(); cfg != nil {
-				applyNativeWindowTheme(cfg.EffectiveTheme() == "light", wantsAcrylic(cfg))
+				applyNativeWindowTheme(cfg.EffectiveTheme() == "light", wantsAcrylic(cfg), cfg.EffectiveUIStyle())
 			}
 			startPriceCheckerPlatform(ctx, app, assets, filepath.Dir(resolvedCfg))
 		},
 		OnDomReady: func(ctx context.Context) {
 			applyWindowIcon()
 			if cfg := app.CurrentConfig(); cfg != nil {
-				applyNativeWindowTheme(cfg.EffectiveTheme() == "light", wantsAcrylic(cfg))
+				applyNativeWindowTheme(cfg.EffectiveTheme() == "light", wantsAcrylic(cfg), cfg.EffectiveUIStyle())
 			}
 			if restoreWin == nil {
 				return
@@ -168,6 +168,23 @@ func resolveConfigPath(flagVal string) string {
 	return "config.toml"
 }
 
+type platformHandles struct {
+	mu     sync.Mutex
+	pcOv   *pcoverlay.Overlay
+	hkList *hotkey.Listener
+	rtSvc  *ritual.Service
+}
+
+func ritualOptions(c *config.Config, league string) ritual.Options {
+	return ritual.Options{
+		Enabled:    c.Ritual.IsEnabled(),
+		AutoDetect: c.Ritual.IsAutoDetect(),
+		DimEnabled: c.Ritual.IsDimEnabled(),
+		DimBelowEx: c.Ritual.EffectiveDimBelowEx(),
+		League:     league,
+	}
+}
+
 // startPriceCheckerPlatform launches the pre-warmed interactive WebView2
 // price-check overlay and PoE2-gated Windows global hotkey listener without
 // blocking main-window startup.
@@ -177,45 +194,40 @@ func startPriceCheckerPlatform(wailsCtx context.Context, app *gui.App, assets fs
 		return
 	}
 
-	var (
-		pcMu   sync.Mutex
-		pcOv   *pcoverlay.Overlay
-		hkList *hotkey.Listener
-		rtSvc  *ritual.Service
-	)
+	h := &platformHandles{}
+	h.attachRitualHooks(app)
+	h.attachPriceCheckHooks(app)
 
-	rtOpts := func(c *config.Config, league string) ritual.Options {
-		return ritual.Options{
-			Enabled:    c.Ritual.IsEnabled(),
-			AutoDetect: c.Ritual.IsAutoDetect(),
-			DimEnabled: c.Ritual.IsDimEnabled(),
-			DimBelowEx: c.Ritual.EffectiveDimBelowEx(),
-			League:     league,
-		}
-	}
+	go func() {
+		h.initOverlay(app, assets, cfg)
+		h.initRitual(cacheDir, cfg)
+		h.initHotkeys(app, cfg)
+	}()
+}
 
+func (h *platformHandles) attachRitualHooks(app *gui.App) {
 	app.AttachRitualHooks(
 		func() {
-			pcMu.Lock()
-			svc := rtSvc
-			pcMu.Unlock()
+			h.mu.Lock()
+			svc := h.rtSvc
+			h.mu.Unlock()
 			if svc != nil {
 				svc.TriggerManualScan()
 			}
 		},
 		func(ctx context.Context, force bool) (ritual.CatalogStatus, error) {
-			pcMu.Lock()
-			svc := rtSvc
-			pcMu.Unlock()
+			h.mu.Lock()
+			svc := h.rtSvc
+			h.mu.Unlock()
 			if svc == nil {
 				return ritual.CatalogStatus{}, fmt.Errorf("ritual service initializing")
 			}
 			return svc.SyncCatalog(ctx, force)
 		},
 		func() ritual.CatalogStatus {
-			pcMu.Lock()
-			svc := rtSvc
-			pcMu.Unlock()
+			h.mu.Lock()
+			svc := h.rtSvc
+			h.mu.Unlock()
 			if svc == nil {
 				return ritual.CatalogStatus{}
 			}
@@ -225,33 +237,35 @@ func startPriceCheckerPlatform(wailsCtx context.Context, app *gui.App, assets fs
 			if newCfg == nil {
 				return
 			}
-			pcMu.Lock()
-			svc := rtSvc
-			hk := hkList
-			pcMu.Unlock()
+			h.mu.Lock()
+			svc := h.rtSvc
+			hk := h.hkList
+			h.mu.Unlock()
 			if svc != nil {
-				svc.UpdateOptions(rtOpts(newCfg, league))
+				svc.UpdateOptions(ritualOptions(newCfg, league))
 			}
 			if hk != nil {
 				hk.UpdateRitual(newCfg.Ritual.EffectiveHotkey(), newCfg.Ritual.IsEnabled())
 			}
 		},
 		func() {
-			pcMu.Lock()
-			svc := rtSvc
-			rtSvc = nil
-			pcMu.Unlock()
+			h.mu.Lock()
+			svc := h.rtSvc
+			h.rtSvc = nil
+			h.mu.Unlock()
 			if svc != nil {
 				svc.Close()
 			}
 		},
 	)
+}
 
+func (h *platformHandles) attachPriceCheckHooks(app *gui.App) {
 	app.AttachPriceCheckHooks(
 		func(prep pricecheck.PreparedCheck, cx, cy int, autoSearch bool) {
-			pcMu.Lock()
-			ov := pcOv
-			pcMu.Unlock()
+			h.mu.Lock()
+			ov := h.pcOv
+			h.mu.Unlock()
 			if ov != nil {
 				ov.Show(prep, cx, cy, autoSearch)
 			}
@@ -263,11 +277,12 @@ func startPriceCheckerPlatform(wailsCtx context.Context, app *gui.App, assets fs
 			applyNativeWindowTheme(
 				newCfg.EffectiveTheme() == "light",
 				newCfg.EffectiveUIStyle() == "apple" && newCfg.EffectiveUIGlassBackdrop() == "acrylic",
+				newCfg.EffectiveUIStyle(),
 			)
-			pcMu.Lock()
-			ov := pcOv
-			hk := hkList
-			pcMu.Unlock()
+			h.mu.Lock()
+			ov := h.pcOv
+			hk := h.hkList
+			h.mu.Unlock()
 			if ov != nil {
 				ov.UpdateSettings(
 					newCfg.PriceCheck.IsAutoSearch(),
@@ -292,12 +307,12 @@ func startPriceCheckerPlatform(wailsCtx context.Context, app *gui.App, assets fs
 			}
 		},
 		func() {
-			pcMu.Lock()
-			hk := hkList
-			ov := pcOv
-			hkList = nil
-			pcOv = nil
-			pcMu.Unlock()
+			h.mu.Lock()
+			hk := h.hkList
+			ov := h.pcOv
+			h.hkList = nil
+			h.pcOv = nil
+			h.mu.Unlock()
 			if hk != nil {
 				hk.Close()
 			}
@@ -306,69 +321,69 @@ func startPriceCheckerPlatform(wailsCtx context.Context, app *gui.App, assets fs
 			}
 		},
 	)
+}
 
-	go func() {
-		cb := pcoverlay.Callbacks{
-			Service:    app.PriceCheckService(),
-			RateLimits: app.GetRateLimits,
-			OnResult:   app.EmitPriceCheckResult,
-			OnOpenURL: func(u string) {
-				_ = app.OpenExternalURL(u)
-			},
-		}
-		ov, err := pcoverlay.New(assets, cb)
-		if err != nil {
-			log.Printf("interactive price-check overlay unavailable: %v", err)
-		} else {
-			ov.UpdateSettings(
-				cfg.PriceCheck.IsAutoSearch(),
-				cfg.PriceCheck.EffectiveDebounceMs(),
-				cfg.EffectiveFontScale(),
-				cfg.EffectiveTheme(),
-				cfg.EffectiveUIStyle(),
-				cfg.OverlayKeepDark,
-			)
-			pcMu.Lock()
-			pcOv = ov
-			pcMu.Unlock()
-		}
+func (h *platformHandles) initOverlay(app *gui.App, assets fs.FS, cfg *config.Config) {
+	cb := pcoverlay.Callbacks{
+		Service:    app.PriceCheckService(),
+		RateLimits: app.GetRateLimits,
+		OnResult:   app.EmitPriceCheckResult,
+		OnOpenURL: func(u string) {
+			_ = app.OpenExternalURL(u)
+		},
+	}
+	ov, err := pcoverlay.New(assets, cb)
+	if err != nil {
+		log.Printf("interactive price-check overlay unavailable: %v", err)
+		return
+	}
+	ov.UpdateSettings(
+		cfg.PriceCheck.IsAutoSearch(),
+		cfg.PriceCheck.EffectiveDebounceMs(),
+		cfg.EffectiveFontScale(),
+		cfg.EffectiveTheme(),
+		cfg.EffectiveUIStyle(),
+		cfg.OverlayKeepDark,
+	)
+	h.mu.Lock()
+	h.pcOv = ov
+	h.mu.Unlock()
+}
 
-		if err := func() error {
-			svc, rerr := ritual.NewService(cacheDir, rtOpts(cfg, ""))
-			if rerr != nil {
-				return rerr
-			}
-			svc.Start(context.Background())
-			pcMu.Lock()
-			rtSvc = svc
-			pcMu.Unlock()
-			return nil
-		}(); err != nil {
-			log.Printf("ritual overlay service unavailable: %v", err)
-		}
+func (h *platformHandles) initRitual(cacheDir string, cfg *config.Config) {
+	svc, err := ritual.NewService(cacheDir, ritualOptions(cfg, ""))
+	if err != nil {
+		log.Printf("ritual overlay service unavailable: %v", err)
+		return
+	}
+	svc.Start(context.Background())
+	h.mu.Lock()
+	h.rtSvc = svc
+	h.mu.Unlock()
+}
 
-		hk, err := hotkey.Start(
-			cfg.PriceCheck.EffectiveHotkey(),
-			cfg.PriceCheck.IsEnabled(),
-			cfg.PriceCheck.ShouldRestoreClipboard(),
-			app.HandleHotkeyPriceCheck,
-		)
-		if err != nil {
-			log.Printf("price-check global hotkey unavailable: %v", err)
-			return
-		}
-		hk.UpdateHideout(
-			cfg.EffectiveHideoutHotkey(),
-			cfg.IsHideoutHotkeyEnabled(),
-			cfg.PriceCheck.ShouldRestoreClipboard(),
-		)
-		hk.SetRitualHandler(app.HandleHotkeyRitual)
-		hk.UpdateRitual(cfg.Ritual.EffectiveHotkey(), cfg.Ritual.IsEnabled())
-		pcMu.Lock()
-		hkList = hk
-		pcMu.Unlock()
-		log.Printf("price-check hotkey active (%s) · hideout hotkey (%s, enabled=%v) · ritual hotkey (%s, enabled=%v, auto=%v) — PoE2 foreground only",
-			cfg.PriceCheck.EffectiveHotkey(), cfg.EffectiveHideoutHotkey(), cfg.IsHideoutHotkeyEnabled(),
-			cfg.Ritual.EffectiveHotkey(), cfg.Ritual.IsEnabled(), cfg.Ritual.IsAutoDetect())
-	}()
+func (h *platformHandles) initHotkeys(app *gui.App, cfg *config.Config) {
+	hk, err := hotkey.Start(
+		cfg.PriceCheck.EffectiveHotkey(),
+		cfg.PriceCheck.IsEnabled(),
+		cfg.PriceCheck.ShouldRestoreClipboard(),
+		app.HandleHotkeyPriceCheck,
+	)
+	if err != nil {
+		log.Printf("price-check global hotkey unavailable: %v", err)
+		return
+	}
+	hk.UpdateHideout(
+		cfg.EffectiveHideoutHotkey(),
+		cfg.IsHideoutHotkeyEnabled(),
+		cfg.PriceCheck.ShouldRestoreClipboard(),
+	)
+	hk.SetRitualHandler(app.HandleHotkeyRitual)
+	hk.UpdateRitual(cfg.Ritual.EffectiveHotkey(), cfg.Ritual.IsEnabled())
+	h.mu.Lock()
+	h.hkList = hk
+	h.mu.Unlock()
+	log.Printf("price-check hotkey active (%s) · hideout hotkey (%s, enabled=%v) · ritual hotkey (%s, enabled=%v, auto=%v) — PoE2 foreground only",
+		cfg.PriceCheck.EffectiveHotkey(), cfg.EffectiveHideoutHotkey(), cfg.IsHideoutHotkeyEnabled(),
+		cfg.Ritual.EffectiveHotkey(), cfg.Ritual.IsEnabled(), cfg.Ritual.IsAutoDetect())
 }
