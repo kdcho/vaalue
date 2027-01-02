@@ -13,6 +13,7 @@ import (
 type SetupDTO struct {
 	PriceCheckEnabled bool   `json:"priceCheckEnabled"`
 	PriceCheckHotkey  string `json:"priceCheckHotkey"`
+	MarketEnabled     bool   `json:"marketEnabled"`
 	RitualEnabled     bool   `json:"ritualEnabled"`
 	RitualHotkey      string `json:"ritualHotkey"`
 	HideoutEnabled    bool   `json:"hideoutEnabled"`
@@ -63,6 +64,8 @@ func (a *App) FinishSetup(in SetupDTO) (StateSnapshot, error) {
 	return a.saveSetup("✓ Setup finished", func(cfg *config.Config) {
 		cfg.PriceCheck.Enabled = &in.PriceCheckEnabled
 		cfg.PriceCheck.OverlayEnabled = &in.OverlayEnabled
+		cfg.Modules.Market = &in.MarketEnabled
+		cfg.Modules.Ritual = &in.RitualEnabled
 		cfg.Ritual.Enabled = &in.RitualEnabled
 		cfg.HideoutHotkeyEnabled = &in.HideoutEnabled
 		for _, f := range []struct {

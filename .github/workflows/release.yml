@@ -40,16 +40,24 @@ jobs:
         run: go vet ./...
 
       - name: Run tests
-        run: go test ./...
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          go test ./...
+          go test -tags coreonly ./...
 
-      - name: Build Windows binary and checksum
+      - name: Build Windows binaries and checksums
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           go build -tags "desktop,production" -ldflags "-H windowsgui" -o dist/vaalue.exe ./cmd/vaalue
-          $hash = (Get-FileHash -Path dist/vaalue.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  vaalue.exe" | Set-Content -Path dist/vaalue.exe.sha256 -Encoding ascii
+          $hashAll = (Get-FileHash -Path dist/vaalue.exe -Algorithm SHA256).Hash.ToLower()
+          "$hashAll  vaalue.exe" | Set-Content -Path dist/vaalue.exe.sha256 -Encoding ascii
+
+          go build -tags "desktop,production,coreonly" -ldflags "-H windowsgui" -o dist/vaalue-core.exe ./cmd/vaalue
+          $hashCore = (Get-FileHash -Path dist/vaalue-core.exe -Algorithm SHA256).Hash.ToLower()
+          "$hashCore  vaalue-core.exe" | Set-Content -Path dist/vaalue-core.exe.sha256 -Encoding ascii
 
       - name: Create GitHub Release
         env:
@@ -85,4 +93,4 @@ jobs:
           - **License:** [PolyForm Noncommercial License 1.0.0](https://github.com/__REPO__/blob/__TAG__/LICENSE) (Required Notice: Copyright 2026 kdcho, https://github.com/__REPO__)
           '@.Replace('__TAG__', $tag).Replace('__REPO__', $repo)
           $notes | Set-Content -Path dist/release-notes.md -Encoding utf8NoBOM
-          gh release create $tag dist/vaalue.exe dist/vaalue.exe.sha256 --title "Vaalue $tag" --notes-file dist/release-notes.md --generate-notes
+          gh release create $tag dist/vaalue.exe dist/vaalue.exe.sha256 dist/vaalue-core.exe dist/vaalue-core.exe.sha256 --title "Vaalue $tag" --notes-file dist/release-notes.md --generate-notes

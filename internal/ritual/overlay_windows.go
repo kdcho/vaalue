@@ -19,6 +19,7 @@ var (
 
 	pRegisterClassExW         = rtUser32.NewProc("RegisterClassExW")
 	pCreateWindowExW          = rtUser32.NewProc("CreateWindowExW")
+	pDestroyWindow            = rtUser32.NewProc("DestroyWindow")
 	pDefWindowProcW           = rtUser32.NewProc("DefWindowProcW")
 	pShowWindow               = rtUser32.NewProc("ShowWindow")
 	pSetWindowPos             = rtUser32.NewProc("SetWindowPos")
@@ -61,6 +62,7 @@ const (
 	wmApp     = 0x8000
 	wmShow    = wmApp + 20
 	wmHide    = wmApp + 21
+	wmCloseOv = wmApp + 22
 
 	ulwAlpha    = 0x00000002
 	acSrcOver   = 0
@@ -138,8 +140,11 @@ type Overlay struct {
 }
 
 var (
-	ovGlobalMu sync.RWMutex
-	ovGlobal   *Overlay
+	ovGlobalMu    sync.RWMutex
+	ovGlobal      *Overlay
+	ovClassOnce   sync.Once
+	ovClassName   *uint16
+	ovWndProcPtr  uintptr
 )
 
 // NewOverlay creates the hidden Win32 overlay window on a dedicated OS thread.
@@ -204,7 +209,7 @@ func (o *Overlay) Close() {
 	hwnd := o.hwnd
 	o.mu.Unlock()
 	if hwnd != 0 {
-		pPostMessageW.Call(hwnd, wmDestroy, 0, 0)
+		pPostMessageW.Call(hwnd, wmCloseOv, 0, 0)
 	}
 	<-o.done
 }
@@ -215,14 +220,18 @@ func (o *Overlay) run() {
 	defer runtime.UnlockOSThread()
 
 	hInst, _, _ := pGetModuleHandleW.Call(0)
-	className, _ := windows.UTF16PtrFromString("VaalueRitualOverlay")
-	wc := wndClassExW{
-		CbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
-		LpfnWndProc:   windows.NewCallback(ritualWndProc),
-		HInstance:     hInst,
-		LpszClassName: className,
-	}
-	pRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
+	ovClassOnce.Do(func() {
+		ovClassName, _ = windows.UTF16PtrFromString("VaalueRitualOverlay")
+		ovWndProcPtr = windows.NewCallback(ritualWndProc)
+		wc := wndClassExW{
+			CbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
+			LpfnWndProc:   ovWndProcPtr,
+			HInstance:     hInst,
+			LpszClassName: ovClassName,
+		}
+		pRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
+	})
+	className := ovClassName
 
 	exStyle := uintptr(wsExTopmost | wsExLayered | wsExTransparent | wsExNoActivate | wsExToolWindow)
 	hwnd, _, err := pCreateWindowExW.Call(
@@ -276,6 +285,9 @@ func ritualWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 			o.visible = false
 			o.mu.Unlock()
 		}
+		return 0
+	case wmCloseOv:
+		pDestroyWindow.Call(hwnd)
 		return 0
 	case wmDestroy:
 		pPostQuitMessage.Call(0)

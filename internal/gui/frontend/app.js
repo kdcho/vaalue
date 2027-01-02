@@ -3,10 +3,14 @@
   const $ = (id) => document.getElementById(id);
 
   let state = null;
+  let ext = null;
+  let extScriptLoaded = "";
   let setupUI = null;
   let activeTab = "pricecheck";
+  let initialTabChosen = false;
   let activeSettingsSec = "general";
   let logOpen = false;
+  let logSource = "local";
   let logTimer = null;
   let logLoading = false;
   let tradeRatesBusy = false;
@@ -55,6 +59,60 @@
     const d = new Date(unixMs);
     return d.toTimeString().slice(0, 8);
   }
+
+  function hasExt() {
+    return !!ext;
+  }
+
+  function isModuleEnabled(id) {
+    const mod = (state?.modules || []).find((m) => m.id === id);
+    return mod ? !!mod.enabled : true;
+  }
+
+  function buildFlavorLabel() {
+    return state?.buildFlavor === "core" ? "Core" : "All-in-One";
+  }
+
+  function loadExtensionScript(scriptName) {
+    if (!scriptName || extScriptLoaded === scriptName) return Promise.resolve();
+    extScriptLoaded = scriptName;
+    return new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = scriptName;
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.body.appendChild(s);
+    });
+  }
+
+  function createExtHost() {
+    return {
+      api,
+      getState: () => state,
+      render: (snap) => render(snap),
+      showStatus,
+      esc,
+      ago,
+      fmtTime,
+      rarityClass,
+      highlightNumbers,
+      getLogSource: () => logSource,
+      setLogSource: (src) => { logSource = src; },
+      bindDynamicTabs,
+      bindDynamicSettingsInputs,
+      bindDynamicLogTabs,
+    };
+  }
+
+  window.VaalueExt = {
+    register(extension) {
+      if (!extension || ext) return;
+      ext = extension;
+      if (typeof ext.mount === "function") {
+        ext.mount(createExtHost());
+      }
+    },
+  };
 
   // --- Theme & Typography ---
   const sunSVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.4M12 19.6V22M4.93 4.93l1.7 1.7M17.37 17.37l1.7 1.7M2 12h2.4M19.6 12H22M4.93 19.07l1.7-1.7M17.37 6.63l1.7-1.7"/></svg>`;
@@ -151,14 +209,32 @@
     });
   }
 
+  function effectiveRateLimitAccount() {
+    if (ext && typeof ext.effectiveAccount === "function") {
+      return ext.effectiveAccount(activeTab);
+    }
+    return "main";
+  }
+
   function refreshTopbarRateLimits() {
     if (!state) return;
-    renderRateLimits(state.rateLimits || []);
+    const acct = effectiveRateLimitAccount();
+    const rls = (ext && typeof ext.getRateLimits === "function")
+      ? ext.getRateLimits(acct)
+      : (state.rateLimits || []);
+    renderRateLimits(rls, acct);
   }
 
   function switchTab(tab) {
+    if (!tab) return;
+    if (tab === "market" && !isModuleEnabled("market")) {
+      tab = "pricecheck";
+    }
+    if (!document.getElementById(`view-${tab}`)) {
+      tab = "pricecheck";
+    }
     activeTab = tab;
-    document.querySelectorAll(".tab").forEach((t) => {
+    document.querySelectorAll(".tab[data-tab]").forEach((t) => {
       const isAct = t.dataset.tab === tab;
       t.classList.toggle("active", isAct);
       t.setAttribute("aria-selected", String(isAct));
@@ -170,7 +246,7 @@
       if (!settingsDirty) {
         populateSettings();
       }
-    } else if (tab === "market" && !marketData && !marketLoading) {
+    } else if (tab === "market" && isModuleEnabled("market") && !marketData && !marketLoading) {
       loadMarket(false);
     } else if (tab === "pricecheck") {
       api().GetPriceCheckHistory().then((hist) => {
@@ -180,37 +256,119 @@
     }
   }
 
-  // --- Main Render Cycle ---
-  function renderTradeConnection() {
-    const banner = $("auth-banner");
-    if (banner) {
-      banner.classList.toggle("hidden", !state?.tradeAuthNeeded);
+  function applyModuleVisibility() {
+    const marketOn = isModuleEnabled("market");
+    const ritualOn = isModuleEnabled("ritual");
+
+    const mktTab = $("tab-market");
+    if (mktTab) mktTab.classList.toggle("hidden", !marketOn);
+    if (!marketOn && activeTab === "market") {
+      switchTab("pricecheck");
     }
-    const signedIn = !!state?.tradeSignedIn;
-    const sessPill = $("trade-session-pill");
-    if (sessPill) {
-      sessPill.classList.toggle("is-safe", signedIn);
-      sessPill.textContent = signedIn ? "Signed In (Account Limits)" : "Public Guest Mode";
-    }
-    const btnTB = $("btn-trade-browser");
-    if (btnTB) {
-      btnTB.textContent = signedIn ? "Open Trade Browser" : "Sign in to Path of Exile";
-    }
-    const btnSignOut = $("btn-trade-signout");
-    if (btnSignOut) {
-      btnSignOut.classList.toggle("hidden", !signedIn);
+
+    const rtNav = $("nav-sec-ritual");
+    if (rtNav) rtNav.classList.toggle("hidden", !ritualOn);
+    const rtHkCard = $("hotkey-card-ritual");
+    if (rtHkCard) rtHkCard.classList.toggle("hidden", !ritualOn);
+    const rtHelpRow = $("help-row-ritual");
+    if (rtHelpRow) rtHelpRow.classList.toggle("hidden", !ritualOn);
+    if (!ritualOn && activeSettingsSec === "ritual") {
+      switchSettingsSection("general");
     }
   }
 
+  const pendingModuleToggles = new Map();
+
+  function renderModulesListInto(container) {
+    if (!container || !state) return;
+    const mods = state.modules || [];
+    container.innerHTML = mods.map((m) => {
+      const effectiveOn = pendingModuleToggles.has(m.id) ? pendingModuleToggles.get(m.id) : !!m.enabled;
+      const busy = pendingModuleToggles.has(m.id);
+      const ctrl = m.core
+        ? `<span class="module-core-tag">Always on</span>`
+        : `<input type="checkbox" class="switch-input module-toggle" data-mod-id="${esc(m.id)}" aria-label="${esc(`Enable ${m.name}`)}" ${effectiveOn ? "checked" : ""} ${busy ? "disabled" : ""} />`;
+      const coreBadge = m.core ? `<span class="badge badge-dim">Core</span>` : "";
+      return `
+        <div class="module-card ${m.core ? "is-core" : ""}">
+          <div class="module-card-info">
+            <div class="module-card-head">
+              <span class="module-card-name">${esc(m.name)}</span>
+              ${coreBadge}
+            </div>
+            <div class="field-hint">${esc(m.description)}</div>
+            ${m.resourceNote ? `<div class="module-resource-note">${esc(m.resourceNote)}</div>` : ""}
+          </div>
+          ${ctrl}
+        </div>
+      `;
+    }).join("");
+    container.querySelectorAll(".module-toggle").forEach((chk) => {
+      chk.addEventListener("change", async (ev) => {
+        const id = ev.target.dataset.modId;
+        const next = !!ev.target.checked;
+        pendingModuleToggles.set(id, next);
+        ev.target.disabled = true;
+        try {
+          const snap = await api().SetModuleEnabled(id, next);
+          pendingModuleToggles.delete(id);
+          render(snap);
+          if (id === "ritual" && $("set-rt-enabled")) {
+            $("set-rt-enabled").checked = isModuleEnabled("ritual");
+          }
+        } catch (e) {
+          pendingModuleToggles.delete(id);
+          renderModulesUI();
+          showStatus("✗ " + e);
+        }
+      });
+    });
+  }
+
+  function renderModulesUI() {
+    const flavor = buildFlavorLabel();
+    const setFlavor = $("settings-build-flavor");
+    if (setFlavor) setFlavor.textContent = `${flavor} · Applies live`;
+    const modFlavor = $("modules-modal-flavor");
+    if (modFlavor) modFlavor.textContent = flavor;
+    renderModulesListInto($("settings-modules-list"));
+    renderModulesListInto($("modal-modules-list"));
+  }
+
+  function toggleModulesModal(force) {
+    const el = $("modules-modal");
+    if (!el) return;
+    const open = typeof force === "boolean" ? force : el.classList.contains("hidden");
+    el.classList.toggle("hidden", !open);
+    if (open) renderModulesUI();
+  }
+
+  function applyBuildCapabilities() {
+    applyModuleVisibility();
+    if (!initialTabChosen) {
+      initialTabChosen = true;
+      switchTab((ext && ext.defaultTab) || "pricecheck");
+    }
+  }
+
+  // --- Main Render Cycle ---
   function render(snap) {
     if (!snap) return;
+    snap.searches = Array.isArray(snap.searches) ? snap.searches : [];
+    snap.feed = Array.isArray(snap.feed) ? snap.feed : [];
     state = snap;
 
-    renderTradeConnection();
+    applyBuildCapabilities();
+    renderGlobalHeader();
     refreshTopbarRateLimits();
     renderRates();
-    renderStatus();
+    renderModulesUI();
 
+    if (ext && typeof ext.onState === "function") {
+      ext.onState(snap);
+    }
+
+    renderStatus();
     if (!settingsDirty && state.settings) {
       applyUIStyle(state.settings.uiStyle || "vaal");
       applyGlassBackdrop(state.settings.uiGlassBackdrop || "acrylic");
@@ -219,7 +377,7 @@
       populateSettings();
     }
     if (pcUI && state.settings?.priceCheck) {
-      pcUI.setSettings({ ...state.settings.priceCheck });
+      pcUI.setSettings({ ...state.settings.priceCheck, watchEnabled: !!(ext && ext.watchEnabled) });
       const pc = state.settings.priceCheck;
       const hk = pc.hotkey || "Ctrl+D";
       const hkDisp = pc.enabled === false ? "Off" : hk;
@@ -229,7 +387,7 @@
     }
     if (state.settings?.ritual) {
       const rt = state.settings.ritual;
-      const rtDisp = rt.enabled === false ? "Off" : (rt.hotkey || "F6");
+      const rtDisp = (!isModuleEnabled("ritual") || rt.enabled === false) ? "Off" : (rt.hotkey || "F6");
       if ($("help-ritual-hotkey")) $("help-ritual-hotkey").textContent = rtDisp;
       if ($("rt-sec-hk-badge")) $("rt-sec-hk-badge").textContent = rtDisp;
     }
@@ -244,6 +402,41 @@
   // First start: open the setup wizard once the splash is out of the way.
   function maybeStartSetup() {
     if (state?.setupNeeded && setupUI && !$("vaal-splash")) setupUI.openOnce();
+  }
+
+  function renderGlobalHeader() {
+    const openBtn = $("btn-log-open");
+    if (openBtn) openBtn.classList.toggle("hidden", logSource !== "local");
+
+    // Auth / Trade Verification Banner
+    const banner = $("auth-banner");
+    const extAuth = (ext && typeof ext.getAuthBanner === "function") ? ext.getAuthBanner(state) : null;
+    const expired = extAuth ? !!extAuth.expired : !!state.tradeAuthNeeded;
+    if (banner) {
+      banner.classList.toggle("hidden", !expired);
+      const bannerSpan = banner.querySelector("span");
+      if (bannerSpan && expired) {
+        bannerSpan.textContent = extAuth
+          ? extAuth.text
+          : "⚠ Trade site verification needed — open the built-in Trade Browser to complete a check or sign in.";
+      }
+    }
+
+    // Public Trade Browser session pill & buttons
+    const sessPill = $("trade-session-pill");
+    if (sessPill) {
+      const signedIn = !!state.tradeSignedIn;
+      sessPill.classList.toggle("is-safe", signedIn);
+      sessPill.textContent = signedIn ? "Signed In (Account Limits)" : "Public Guest Mode";
+    }
+    const btnTB = $("btn-trade-browser");
+    if (btnTB) {
+      btnTB.textContent = state.tradeSignedIn ? "Open Trade Browser" : "Sign in to Path of Exile";
+    }
+    const btnSignOut = $("btn-trade-signout");
+    if (btnSignOut) {
+      btnSignOut.classList.toggle("hidden", !state.tradeSignedIn);
+    }
   }
 
   function fmtRate(v) {
@@ -385,7 +578,6 @@
         `</span>`
       );
     }
-
     wrap.innerHTML = tag + groups.join(`<span class="rate-sep"></span>`);
 
     if (ts.checkedAtMs) {
@@ -405,6 +597,7 @@
       const res = await api().RefreshTradeSiteRates();
       if (state && res) {
         state.tradeSiteRates = res;
+        if (ext && typeof ext.onTradeRatesUpdated === "function") ext.onTradeRatesUpdated();
       }
     } catch (e) {
       showStatus("✗ Failed to check trade-site rates: " + e);
@@ -438,6 +631,13 @@
       if (msg.startsWith("✓") || msg.startsWith("⚡")) el.classList.add("ok");
       else if (msg.startsWith("⏸")) el.classList.add("warn");
       else if (msg.startsWith("✗")) el.classList.add("err");
+    }
+    const pills = $("status-pills");
+    if (pills) {
+      const chips = (ext && typeof ext.getStatusChips === "function")
+        ? ext.getStatusChips(state)
+        : [];
+      pills.innerHTML = chips.join("");
     }
     const dbgOn = $("set-debug-mode") && settingsDirty
       ? $("set-debug-mode").checked
@@ -509,18 +709,25 @@
         rtEl.textContent = "Ritual catalog: not synced yet (auto-downloads on first scan)";
       }
     }
+
+    if (ext && typeof ext.onPopulateSettings === "function") {
+      ext.onPopulateSettings(s, state);
+    }
   }
 
   // --- Rate-Limit HUD & Price Checker Tab ---
-  function renderRateLimits(policies) {
+  function renderRateLimits(policies, acctScope) {
     const pill = $("btn-rate-limits");
     const pop = $("rl-popover");
     if (!pill || !window.PriceCheckUI) return;
-    const sum = window.PriceCheckUI.summarizeRateLimitPill(policies, "");
+    const effAcct = acctScope || effectiveRateLimitAccount();
+    const showScope = !!(ext && typeof ext.hasMultipleAccounts === "function" && ext.hasMultipleAccounts());
+    const scopeLbl = "";
+    const sum = window.PriceCheckUI.summarizeRateLimitPill(policies, scopeLbl);
     pill.textContent = sum.text;
     pill.className = `pill pill-btn rl-pill ${sum.cls}`;
-    if (pop) window.PriceCheckUI.renderRateLimitPopover(pop, policies, "");
-    if (pcUI) pcUI.setRateLimits(policies);
+    if (pop) window.PriceCheckUI.renderRateLimitPopover(pop, policies, scopeLbl);
+    if (pcUI && effAcct === "main") pcUI.setRateLimits(policies);
   }
 
   function renderPriceCheckHistory(hist) {
@@ -537,6 +744,7 @@
       return;
     }
 
+    // Two-line card: full item name on line 1, class + age on line 2, hover-only delete.
     listEl.innerHTML = entries.map((e) => `
       <div class="pc-hist-item ${e.id === activeHistoryId ? "active" : ""}" tabindex="0" role="button" data-hid="${esc(e.id)}">
         <div class="pc-hist-top">
@@ -560,6 +768,7 @@
     if (!latest || !latest.rawClipboard) return;
     activeHistoryId = latest.id;
     renderPriceCheckHistory(hist);
+    // Load filters immediately with 0 API calls so the right pane isn't blank.
     priceCheckRawText(latest.rawClipboard, false);
   }
 
@@ -590,7 +799,7 @@
         cleanBase: (spec) => api().CleanBasePriceCheck(spec),
         openURL: (u) => api().OpenExternalURL(u),
       },
-      onRateLimits: (rls) => renderRateLimits(rls),
+      onRateLimits: (rls) => renderRateLimits(rls, "main"),
     });
   }
 
@@ -603,7 +812,7 @@
     logLoading = true;
     const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 48;
     try {
-      const text = await api().GetLogs(250);
+      const text = await api().GetLogs(logSource, 250);
       pre.textContent = text || "(empty)";
       const count = text ? text.split("\n").length : 0;
       if (meta) {
@@ -634,18 +843,6 @@
     if (logOpen) {
       refreshLogs();
       logTimer = setInterval(refreshLogs, 2500);
-    }
-  }
-
-  function openTradeBrowser() {
-    api().OpenTradeBrowser().catch((e) => showStatus("✗ " + e));
-  }
-
-  async function signOutTrade() {
-    try {
-      render(await api().SignOutTrade());
-    } catch (e) {
-      showStatus("✗ " + e);
     }
   }
 
@@ -845,7 +1042,9 @@
     catBadge.classList.remove("hidden");
     const discount = parseInt($("market-discount")?.value || "25", 10) || 0;
     const targetCap = fmtTargetCap(u.priceDiv, discount, marketData?.chaosPerDiv || 0);
-    const capLabel = `Target Cap (${discount > 0 ? `-${discount}%` : "off"})`;
+    const capLabel = (ext && typeof ext.marketCapLabel === "function")
+      ? ext.marketCapLabel(discount)
+      : `Target Cap (${discount > 0 ? `-${discount}%` : "off"})`;
     const trendTxt = !u.hasTrend
       ? "—"
       : `${u.changePct > 0 ? "+" : ""}${Math.round(u.changePct)}%`;
@@ -856,6 +1055,10 @@
     const expHtml = (u.explicit && u.explicit.length > 0)
       ? `<div class="minsp-section-title">Explicit Rolls</div><div class="insp-mods">${u.explicit.map((m) => `<div class="mod-line">${highlightNumbers(m)}</div>`).join("")}</div>`
       : `<div class="empty-state">No mod roll metadata available for this unique.</div>`;
+
+    const watchBtnHtml = (ext && typeof ext.marketWatchButtonHtml === "function")
+      ? ext.marketWatchButtonHtml()
+      : "";
 
     body.innerHTML = `
       <div class="insp-scroll">
@@ -889,10 +1092,14 @@
       </div>
       <div class="insp-actions">
         <button type="button" id="btn-minsp-trade" class="btn btn-gold">Open Trade Search ↗</button>
+        ${watchBtnHtml}
       </div>
     `;
 
     $("btn-minsp-trade")?.addEventListener("click", () => openUniqueInBrowser(u));
+    if (ext && typeof ext.onMarketInspect === "function") {
+      ext.onMarketInspect(u, marketData, discount, targetCap);
+    }
   }
 
   async function openUniqueInBrowser(u) {
@@ -947,16 +1154,28 @@
     bindGlobalShortcutListeners();
   }
 
-  function bindNavigationAndThemeListeners() {
-    document.querySelectorAll(".tab").forEach((btn) => {
+  function bindDynamicTabs() {
+    document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
+      if (btn.dataset.boundTab) return;
+      btn.dataset.boundTab = "1";
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
-
     document.querySelectorAll(".settings-nav-btn").forEach((btn) => {
+      if (btn.dataset.boundSec) return;
+      btn.dataset.boundSec = "1";
       btn.addEventListener("click", () => switchSettingsSection(btn.dataset.sec || "general"));
     });
+  }
+
+  function bindNavigationAndThemeListeners() {
+    bindDynamicTabs();
     document.querySelectorAll(".settings-jump-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchSettingsSection(btn.dataset.jumpSec || "hotkeys"));
+    });
+    $("btn-modules-add")?.addEventListener("click", () => toggleModulesModal(true));
+    $("modules-modal-close")?.addEventListener("click", () => toggleModulesModal(false));
+    $("modules-modal")?.addEventListener("click", (ev) => {
+      if (ev.target === $("modules-modal")) toggleModulesModal(false);
     });
 
     $("btn-theme")?.addEventListener("click", async () => {
@@ -1036,8 +1255,10 @@
       setRlPopoverOpen(opening);
       if (opening) {
         try {
-          const rls = await api().GetRateLimits();
-          if (state) state.rateLimits = rls;
+          if (effectiveRateLimitAccount() === "main") {
+            const rls = await api().GetRateLimits();
+            if (state) state.rateLimits = rls;
+          }
           refreshTopbarRateLimits();
         } catch (_) {}
       }
@@ -1098,7 +1319,6 @@
         if (btn) btn.disabled = false;
       }
     });
-
     $("btn-sync-ritual")?.addEventListener("click", async () => {
       const btn = $("btn-sync-ritual");
       const el = $("set-rt-status");
@@ -1118,7 +1338,6 @@
         if (btn) btn.disabled = false;
       }
     });
-
     $("btn-trade-rates-refresh")?.addEventListener("click", refreshTradeSiteRatesNow);
   }
 
@@ -1137,10 +1356,34 @@
     else el.classList.toggle("hidden");
   }
 
+  function bindDynamicLogTabs() {
+    document.querySelectorAll(".log-tab").forEach((btn) => {
+      if (btn.dataset.boundLogTab) return;
+      btn.dataset.boundLogTab = "1";
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.logsrc || "local";
+        if (logSource === next) return;
+        logSource = next;
+        document.querySelectorAll(".log-tab").forEach((b) => {
+          const isAct = b.dataset.logsrc === logSource;
+          b.classList.toggle("active", isAct);
+          b.setAttribute("aria-selected", String(isAct));
+        });
+        $("btn-log-open")?.classList.toggle("hidden", logSource !== "local");
+        refreshLogs();
+      });
+    });
+  }
+
   function bindAuthAndLogListeners() {
+    const openTradeBrowser = () => {
+      api().OpenTradeBrowser().catch((e) => showStatus("✗ " + e));
+    };
     $("btn-banner-browser")?.addEventListener("click", openTradeBrowser);
     $("btn-trade-browser")?.addEventListener("click", openTradeBrowser);
-    $("btn-trade-signout")?.addEventListener("click", signOutTrade);
+    $("btn-trade-signout")?.addEventListener("click", async () => {
+      try { render(await api().SignOutTrade()); } catch (e) { showStatus("✗ " + e); }
+    });
 
     $("btn-toggle-log")?.addEventListener("click", () => setLogDrawerOpen(!logOpen));
     $("btn-log-close")?.addEventListener("click", () => setLogDrawerOpen(false));
@@ -1158,6 +1401,7 @@
     $("btn-log-open")?.addEventListener("click", () => {
       api().OpenLogFile().catch((e) => showStatus("✗ " + e));
     });
+    bindDynamicLogTabs();
 
     $("btn-set-open-toml")?.addEventListener("click", openConfigEditor);
     $("btn-set-reload")?.addEventListener("click", reloadConfigNow);
@@ -1170,9 +1414,9 @@
   }
 
   function bindMarketListeners() {
-    document.querySelectorAll(".subtab").forEach((btn) => {
+    document.querySelectorAll(".subtab:not(.acct-subtab):not(.log-tab)").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".subtab").forEach((b) => {
+        document.querySelectorAll(".subtab:not(.acct-subtab):not(.log-tab)").forEach((b) => {
           const isAct = b === btn;
           b.classList.toggle("active", isAct);
           b.setAttribute("aria-selected", String(isAct));
@@ -1260,7 +1504,7 @@
       return hi !== undefined ? Math.max(lo, Math.min(hi, v)) : Math.max(lo, v);
     };
     const dimBelow = parseFloat($("set-rt-dim-below")?.value);
-    return {
+    const dto = {
       editor: $("set-editor")?.value || "",
       fontScale: parseInt($("set-font-scale")?.value, 10) || 100,
       theme: pendingTheme,
@@ -1290,10 +1534,24 @@
         dimBelowEx: Number.isNaN(dimBelow) ? 10 : Math.max(0, dimBelow),
       },
     };
+    if (ext && typeof ext.onCollectSettings === "function") {
+      ext.onCollectSettings(dto);
+    }
+    return dto;
+  }
+
+  const instantAppearanceIds = new Set(["set-font-scale", "set-overlay-keep-dark"]);
+
+  function bindDynamicSettingsInputs() {
+    document.querySelectorAll("#view-settings input, #view-settings textarea, #view-settings select").forEach((el) => {
+      if (instantAppearanceIds.has(el.id) || el.classList.contains("module-toggle") || el.dataset.boundDirty) return;
+      el.dataset.boundDirty = "1";
+      el.addEventListener("input", () => setSettingsDirty(true));
+      el.addEventListener("change", () => setSettingsDirty(true));
+    });
   }
 
   function bindSettingsFormListeners() {
-    const instantAppearanceIds = new Set(["set-font-scale", "set-overlay-keep-dark"]);
     async function saveAppearancePatch(patch) {
       if (!state?.settings) return;
       const base = JSON.parse(JSON.stringify(state.settings));
@@ -1322,11 +1580,7 @@
       setupUI?.open();
     });
 
-    document.querySelectorAll("#view-settings input, #view-settings textarea, #view-settings select").forEach((el) => {
-      if (instantAppearanceIds.has(el.id)) return;
-      el.addEventListener("input", () => setSettingsDirty(true));
-      el.addEventListener("change", () => setSettingsDirty(true));
-    });
+    bindDynamicSettingsInputs();
     $("set-overlay-keep-dark")?.addEventListener("change", (ev) => {
       saveAppearancePatch({ overlayKeepDark: !!ev.target.checked });
     });
@@ -1365,6 +1619,10 @@
     document.addEventListener("keydown", (ev) => {
       if (setupUI?.isOpen()) return;
       if (ev.key === "Escape") {
+        if ($("modules-modal") && !$("modules-modal").classList.contains("hidden")) {
+          toggleModulesModal(false);
+          return;
+        }
         if ($("help-modal") && !$("help-modal").classList.contains("hidden")) {
           toggleHelpModal(false);
           return;
@@ -1377,6 +1635,9 @@
         return;
       }
       if ($("help-modal") && !$("help-modal").classList.contains("hidden")) return;
+      if ($("modules-modal") && !$("modules-modal").classList.contains("hidden")) return;
+
+      if (ext && typeof ext.onKeydown === "function" && ext.onKeydown(ev)) return;
 
       const k = ev.key.toLowerCase();
       if (k === "e") openConfigEditor();
@@ -1408,11 +1669,13 @@
     setTimeout(dismiss, 4500);
   }
 
+  // --- Bootstrap ---
   async function init() {
     applyUIStyle(localStorage.getItem("vaalue.style") || "vaal");
     applyGlassBackdrop(localStorage.getItem("vaalue.glassBackdrop") || "acrylic");
     applyTheme(localStorage.getItem("vaalue.theme") || "dark");
     initSplash();
+
     initPriceCheckUI();
     bindListeners();
 
@@ -1430,10 +1693,18 @@
       window.runtime.EventsOn("pricecheck:history", (hist) => {
         renderPriceCheckHistory(hist);
       });
+      window.runtime.EventsOn("pricecheck:watch", (item) => {
+        if (ext && typeof ext.onPriceCheckWatch === "function") {
+          ext.onPriceCheckWatch(item);
+        }
+      });
     }
 
     try {
       const snap = await api().GetState();
+      if (snap?.extScript) {
+        await loadExtensionScript(snap.extScript);
+      }
       render(snap);
       const hist = await api().GetPriceCheckHistory();
       renderPriceCheckHistory(hist);
@@ -1443,6 +1714,12 @@
     } catch (e) {
       showStatus("✗ failed to load initial state: " + e);
     }
+
+    setInterval(() => {
+      if (state && ext && typeof ext.onPoll === "function" && !document.hidden) {
+        ext.onPoll(activeTab);
+      }
+    }, 5000);
   }
 
   if (document.readyState === "loading") {

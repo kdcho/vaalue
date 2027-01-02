@@ -17,6 +17,7 @@ import (
 	"github.com/kdcho/vaalue/internal/config"
 	"github.com/kdcho/vaalue/internal/gui"
 	"github.com/kdcho/vaalue/internal/hotkey"
+	"github.com/kdcho/vaalue/internal/modules"
 	"github.com/kdcho/vaalue/internal/pcoverlay"
 	"github.com/kdcho/vaalue/internal/pricecheck"
 	"github.com/kdcho/vaalue/internal/ritual"
@@ -55,7 +56,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	assets, err := fs.Sub(gui.FrontendAssets, "frontend")
+	assets, err := gui.Assets()
 	if err != nil {
 		showStartupError("Failed to load embedded UI assets: " + err.Error())
 		os.Exit(1)
@@ -169,15 +170,17 @@ func resolveConfigPath(flagVal string) string {
 }
 
 type platformHandles struct {
-	mu     sync.Mutex
-	pcOv   *pcoverlay.Overlay
-	hkList *hotkey.Listener
-	rtSvc  *ritual.Service
+	mu       sync.Mutex
+	cacheDir string
+	pcOv     *pcoverlay.Overlay
+	hkList   *hotkey.Listener
+	rtSvc    *ritual.Service
+	rtGen    uint64
 }
 
 func ritualOptions(c *config.Config, league string) ritual.Options {
 	return ritual.Options{
-		Enabled:    c.Ritual.IsEnabled(),
+		Enabled:    c.IsRitualEnabled(modules.DefaultOptionalEnabled()),
 		AutoDetect: c.Ritual.IsAutoDetect(),
 		DimEnabled: c.Ritual.IsDimEnabled(),
 		DimBelowEx: c.Ritual.EffectiveDimBelowEx(),
@@ -187,20 +190,23 @@ func ritualOptions(c *config.Config, league string) ritual.Options {
 
 // startPriceCheckerPlatform launches the pre-warmed interactive WebView2
 // price-check overlay and PoE2-gated Windows global hotkey listener without
-// blocking main-window startup.
+// blocking main-window startup. Optional modules (such as Ritual) are started
+// lazily only when enabled.
 func startPriceCheckerPlatform(wailsCtx context.Context, app *gui.App, assets fs.FS, cacheDir string) {
 	cfg := app.CurrentConfig()
 	if cfg == nil {
 		return
 	}
 
-	h := &platformHandles{}
+	h := &platformHandles{cacheDir: cacheDir}
 	h.attachRitualHooks(app)
 	h.attachPriceCheckHooks(app)
 
 	go func() {
 		h.initOverlay(app, assets, cfg)
-		h.initRitual(cacheDir, cfg)
+		if app.IsModuleEnabled(modules.IDRitual) {
+			h.initRitual(cacheDir, cfg, "")
+		}
 		h.initHotkeys(app, cfg)
 	}()
 }
@@ -237,19 +243,37 @@ func (h *platformHandles) attachRitualHooks(app *gui.App) {
 			if newCfg == nil {
 				return
 			}
+			wantRitual := newCfg.IsRitualEnabled(modules.DefaultOptionalEnabled())
 			h.mu.Lock()
 			svc := h.rtSvc
 			hk := h.hkList
+			var gen uint64
+			if !wantRitual {
+				h.rtGen++
+				h.rtSvc = nil
+			} else if svc == nil {
+				h.rtGen++
+				gen = h.rtGen
+			}
 			h.mu.Unlock()
-			if svc != nil {
+
+			if !wantRitual {
+				if svc != nil {
+					go svc.Close()
+				}
+			} else if svc == nil {
+				cfgCopy := *newCfg
+				go h.initRitualAsync(h.cacheDir, &cfgCopy, league, gen)
+			} else {
 				svc.UpdateOptions(ritualOptions(newCfg, league))
 			}
 			if hk != nil {
-				hk.UpdateRitual(newCfg.Ritual.EffectiveHotkey(), newCfg.Ritual.IsEnabled())
+				hk.UpdateRitual(newCfg.Ritual.EffectiveHotkey(), wantRitual)
 			}
 		},
 		func() {
 			h.mu.Lock()
+			h.rtGen++
 			svc := h.rtSvc
 			h.rtSvc = nil
 			h.mu.Unlock()
@@ -350,16 +374,33 @@ func (h *platformHandles) initOverlay(app *gui.App, assets fs.FS, cfg *config.Co
 	h.mu.Unlock()
 }
 
-func (h *platformHandles) initRitual(cacheDir string, cfg *config.Config) {
-	svc, err := ritual.NewService(cacheDir, ritualOptions(cfg, ""))
+func (h *platformHandles) initRitual(cacheDir string, cfg *config.Config, league string) {
+	h.mu.Lock()
+	h.rtGen++
+	gen := h.rtGen
+	h.mu.Unlock()
+	h.initRitualAsync(cacheDir, cfg, league, gen)
+}
+
+func (h *platformHandles) initRitualAsync(cacheDir string, cfg *config.Config, league string, gen uint64) {
+	svc, err := ritual.NewService(cacheDir, ritualOptions(cfg, league))
 	if err != nil {
 		log.Printf("ritual overlay service unavailable: %v", err)
 		return
 	}
-	svc.Start(context.Background())
 	h.mu.Lock()
+	if h.rtGen != gen {
+		h.mu.Unlock()
+		svc.Close()
+		return
+	}
+	old := h.rtSvc
 	h.rtSvc = svc
 	h.mu.Unlock()
+	if old != nil {
+		old.Close()
+	}
+	svc.Start(context.Background())
 }
 
 func (h *platformHandles) initHotkeys(app *gui.App, cfg *config.Config) {
@@ -378,12 +419,13 @@ func (h *platformHandles) initHotkeys(app *gui.App, cfg *config.Config) {
 		cfg.IsHideoutHotkeyEnabled(),
 		cfg.PriceCheck.ShouldRestoreClipboard(),
 	)
+	ritualOn := app.IsModuleEnabled(modules.IDRitual)
 	hk.SetRitualHandler(app.HandleHotkeyRitual)
-	hk.UpdateRitual(cfg.Ritual.EffectiveHotkey(), cfg.Ritual.IsEnabled())
+	hk.UpdateRitual(cfg.Ritual.EffectiveHotkey(), ritualOn)
 	h.mu.Lock()
 	h.hkList = hk
 	h.mu.Unlock()
 	log.Printf("price-check hotkey active (%s) · hideout hotkey (%s, enabled=%v) · ritual hotkey (%s, enabled=%v, auto=%v) — PoE2 foreground only",
 		cfg.PriceCheck.EffectiveHotkey(), cfg.EffectiveHideoutHotkey(), cfg.IsHideoutHotkeyEnabled(),
-		cfg.Ritual.EffectiveHotkey(), cfg.Ritual.IsEnabled(), cfg.Ritual.IsAutoDetect())
+		cfg.Ritual.EffectiveHotkey(), ritualOn, cfg.Ritual.IsAutoDetect())
 }
