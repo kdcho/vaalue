@@ -42,8 +42,40 @@ type Config struct {
 	// SetupDone is false until the first-start setup wizard is finished or skipped.
 	// Omitted (nil) means done, so configs from before the wizard don't start it.
 	SetupDone  *bool      `toml:"setup_done,omitempty"`
+	Modules    Modules    `toml:"modules"`
 	PriceCheck PriceCheck `toml:"pricecheck"`
 	Ritual     Ritual     `toml:"ritual"`
+}
+
+// Modules controls which optional feature modules are active. When a field is
+// omitted (nil), the active build flavor's default applies (enabled in
+// all-in-one builds, disabled in core-only builds).
+type Modules struct {
+	Market *bool `toml:"market,omitempty"`
+	Ritual *bool `toml:"ritual,omitempty"`
+}
+
+// IsMarketEnabled reports whether the Market Discovery module is active.
+func (c *Config) IsMarketEnabled(defaultOn bool) bool {
+	if c == nil || c.Modules.Market == nil {
+		return defaultOn
+	}
+	return *c.Modules.Market
+}
+
+// IsRitualEnabled reports whether the Ritual Favours Overlay module is active.
+// Falls back to legacy [ritual].enabled when [modules].ritual is omitted.
+func (c *Config) IsRitualEnabled(defaultOn bool) bool {
+	if c == nil {
+		return defaultOn
+	}
+	if c.Modules.Ritual != nil {
+		return *c.Modules.Ritual
+	}
+	if c.Ritual.Enabled != nil {
+		return *c.Ritual.Enabled
+	}
+	return defaultOn
 }
 
 // NeedsSetup reports whether the first-start setup wizard should open.

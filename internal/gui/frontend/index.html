@@ -21,7 +21,7 @@
       </div>
       <div class="vaal-wordmark">
         <div class="vaal-title">Vaalue</div>
-        <div class="vaal-sub">Path of Exile 2 · Price Checker &amp; Market</div>
+        <div class="vaal-sub">Path of Exile 2 · Trade &amp; Price Checker</div>
       </div>
     </div>
     <div class="vaal-skip-hint">Click anywhere to enter</div>
@@ -36,10 +36,12 @@
           <span class="brand-title">Vaalue</span>
         </div>
         <nav class="tabs" role="tablist" aria-label="Main navigation">
+          <span data-ext-slot="nav-tabs" hidden></span>
           <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="pricecheck">Price Check</button>
-          <button type="button" class="tab" role="tab" aria-selected="false" data-tab="market">Market</button>
+          <button type="button" id="tab-market" class="tab" role="tab" aria-selected="false" data-tab="market">Market</button>
           <button type="button" class="tab" role="tab" aria-selected="false" data-tab="settings">Settings</button>
         </nav>
+        <button type="button" id="btn-modules-add" class="tab tab-add" aria-label="Add or manage modules" title="Add or manage modules">+</button>
       </div>
 
       <div class="topbar-right">
@@ -63,13 +65,16 @@
       </div>
     </div>
 
-    <!-- Trade Verification Banner -->
+    <!-- Auth / Verification Banner -->
     <div id="auth-banner" class="auth-banner hidden">
       <span><svg class="ui-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Trade site verification needed — open the built-in Trade Browser to complete a check or sign in.</span>
       <div class="btn-row">
-        <button id="btn-banner-browser" class="btn btn-gold">Open Trade Browser</button>
+        <button id="btn-banner-browser" class="btn btn-gold public-only">Open Trade Browser</button>
+        <span data-ext-slot="auth-banner-actions" class="ext-slot-inline"></span>
       </div>
     </div>
+
+    <span data-ext-slot="views" hidden></span>
 
     <!-- Main View: Price Check Workbench & Session Loot Tracker -->
     <main id="view-pricecheck" class="view active">
@@ -212,7 +217,7 @@
       </div>
     </main>
 
-    <!-- Main View: Settings -->
+    <!-- Main View: Settings (Left Category Sidebar + Focused Content Pane) -->
     <main id="view-settings" class="view">
       <div class="settings-shell">
         <nav class="settings-nav" aria-label="Settings categories">
@@ -220,18 +225,22 @@
           <button type="button" class="settings-nav-btn active" aria-current="true" data-sec="general">
             <span>Appearance &amp; General</span>
           </button>
+          <button type="button" class="settings-nav-btn" aria-current="false" data-sec="modules">
+            <span>Modules</span>
+          </button>
           <button type="button" class="settings-nav-btn" aria-current="false" data-sec="hotkeys">
             <span id="nav-hotkeys-label">In-Game Hotkeys</span>
           </button>
           <button type="button" class="settings-nav-btn" aria-current="false" data-sec="pricecheck">
             <span>Price Checker</span>
           </button>
-          <button type="button" class="settings-nav-btn" aria-current="false" data-sec="ritual">
+          <button type="button" id="nav-sec-ritual" class="settings-nav-btn" aria-current="false" data-sec="ritual">
             <span>Ritual Overlay</span>
           </button>
           <button type="button" class="settings-nav-btn" aria-current="false" data-sec="account">
             <span id="nav-account-label">Trade Connection</span>
           </button>
+          <span data-ext-slot="settings-nav" hidden></span>
         </nav>
 
         <div class="settings-pane">
@@ -334,7 +343,21 @@
             </section>
           </div>
 
-          <!-- Section 2: In-Game Hotkeys -->
+          <!-- Section 1b: Feature Modules -->
+          <div id="settings-sec-modules" class="settings-section">
+            <section class="panel settings-card">
+              <div class="card-title-row">
+                <h3 class="card-title">Modules</h3>
+                <span id="settings-build-flavor" class="instant-badge" title="Changes apply immediately and start or stop module background services">All-in-One · Applies live</span>
+              </div>
+              <div class="callout-note">
+                Price Checker is part of Vaalue Core. Optional modules only start their background services, hotkeys, and data downloads when enabled.
+              </div>
+              <div id="settings-modules-list" class="modules-list"></div>
+            </section>
+          </div>
+
+          <!-- Section 2: Unified In-Game Hotkeys -->
           <div id="settings-sec-hotkeys" class="settings-section">
             <section class="panel settings-card">
               <h3 class="card-title">In-Game PoE2 Hotkeys</h3>
@@ -354,7 +377,7 @@
                 </div>
               </div>
 
-              <div class="hotkey-row-card">
+              <div id="hotkey-card-ritual" class="hotkey-row-card">
                 <div class="hotkey-row-info">
                   <div class="hotkey-row-title">Scan Ritual Favours window</div>
                   <div class="field-hint">Passively screenshots the <code>FAVOURS</code> grid and overlays Currency, Omen &amp; Unique prices</div>
@@ -375,7 +398,9 @@
                   <input type="checkbox" id="set-hideout-hk-enabled" class="switch-input" aria-label="Enable Quick hideout hotkey" />
                 </div>
               </div>
+
               </div>
+              <div data-ext-slot="settings-hotkeys"></div>
             </section>
           </div>
 
@@ -406,6 +431,7 @@
                   <span class="field-hint">0% = exact roll · 15% = sets min to 85% of rolled value</span>
                 </label>
               </div>
+              <div data-ext-slot="settings-pricecheck"></div>
 
               </div>
               <div class="settings-subhead">Valuation &amp; Behavior</div>
@@ -484,7 +510,7 @@
           <div id="settings-sec-account" class="settings-section">
             <section class="panel settings-card">
               <h3 id="account-card-title" class="card-title">Trade Connection</h3>
-              <div class="settings-group">
+              <div class="settings-group public-only">
               <div class="field-row">
                 <span>Session mode</span>
                 <span id="trade-session-pill" class="pill pill-muted">Public Guest Mode</span>
@@ -500,8 +526,10 @@
                 </div>
               </div>
               </div>
+              <div data-ext-slot="settings-account"></div>
             </section>
           </div>
+          <div data-ext-slot="settings-sections"></div>
         </div>
       </div>
 
@@ -519,6 +547,10 @@
       <div class="log-drawer-header">
         <div class="log-drawer-left">
           <span class="log-drawer-title">Logs</span>
+          <div class="subtabs log-tabs" role="tablist" aria-label="Log source">
+            <button type="button" class="subtab log-tab active" role="tab" aria-selected="true" data-logsrc="local">Local</button>
+            <span data-ext-slot="log-tabs" class="ext-slot-inline"></span>
+          </div>
           <span id="log-meta" class="log-meta"></span>
         </div>
         <div class="log-drawer-actions">
@@ -541,6 +573,25 @@
     </footer>
   </div>
 
+  <div data-ext-slot="modals"></div>
+
+  <!-- Modules Manager Modal (opened via + in the top bar) -->
+  <div id="modules-modal" class="modal-backdrop hidden">
+    <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="modules-modal-title">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <h3 id="modules-modal-title">Modules</h3>
+          <span id="modules-modal-flavor" class="instant-badge">All-in-One</span>
+        </div>
+        <button type="button" id="modules-modal-close" class="btn btn-icon" aria-label="Close modules"><svg class="ui-svg ui-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="field-hint" style="margin:0">Enable only the features you use. Disabled modules stay unloaded and use no background resources.</p>
+        <div id="modal-modules-list" class="modules-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Keyboard Shortcuts Modal -->
   <div id="help-modal" class="modal-backdrop hidden">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
@@ -549,12 +600,14 @@
         <button id="help-close" class="btn btn-icon" aria-label="Close shortcuts"><svg class="ui-svg ui-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="modal-body">
+        <div data-ext-slot="help-shortcuts-top"></div>
         <div class="shortcut-group">
           <div class="shortcut-group-title">In-Game &amp; General Controls</div>
           <div class="shortcut-row"><span>Price Check hovered item in PoE2</span><kbd id="help-pc-hotkey">Ctrl+D</kbd></div>
-          <div class="shortcut-row"><span>Scan Ritual Favours in PoE2</span><kbd id="help-ritual-hotkey">F6</kbd></div>
+          <div id="help-row-ritual" class="shortcut-row"><span>Scan Ritual Favours in PoE2</span><kbd id="help-ritual-hotkey">F6</kbd></div>
           <div class="shortcut-row"><span>Quick /hideout in PoE2</span><kbd id="help-hideout-hotkey">F5</kbd></div>
           <div class="shortcut-row"><span>Step Price Check listings &amp; compare</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
+          <div data-ext-slot="help-shortcuts-general"></div>
           <div class="shortcut-row"><span>Open config in editor</span><kbd>E</kbd></div>
           <div class="shortcut-row"><span>Reload config</span><kbd>R</kbd></div>
           <div class="shortcut-row"><span>Show / hide shortcuts</span><kbd>?</kbd></div>
@@ -618,6 +671,40 @@
           </div>
         </section>
 
+        <section class="setup-step hidden" data-setup-title="Choose modules">
+          <p class="setup-lead">Price Checker is always included. Pick any extra modules you want — you can add or remove them later from <strong>+</strong> in the top bar or Settings.</p>
+          <div class="modules-list">
+            <div class="module-card is-core">
+              <div class="module-card-info">
+                <div class="module-card-head">
+                  <span class="module-card-name">Price Checker</span>
+                  <span class="badge badge-dim">Core</span>
+                </div>
+                <div class="field-hint">In-game item valuation overlay, affix filter workbench, and session history.</div>
+              </div>
+              <span class="module-core-tag">Always on</span>
+            </div>
+            <label class="module-card">
+              <div class="module-card-info">
+                <div class="module-card-head">
+                  <span class="module-card-name">Market Discovery</span>
+                </div>
+                <div class="field-hint">PoE2 Uniques prices, roll ranges, and curated crafting base presets.</div>
+              </div>
+              <input type="checkbox" id="setup-mod-market" class="switch-input" aria-label="Enable Market Discovery module" />
+            </label>
+            <label class="module-card">
+              <div class="module-card-info">
+                <div class="module-card-head">
+                  <span class="module-card-name">Ritual Favours Overlay</span>
+                </div>
+                <div class="field-hint">Screen-capture price overlay for the in-game Ritual FAVOURS window.</div>
+              </div>
+              <input type="checkbox" id="setup-mod-ritual" class="switch-input" aria-label="Enable Ritual Favours Overlay module" />
+            </label>
+          </div>
+        </section>
+
         <section class="setup-step hidden" data-setup-title="Your hotkeys">
           <p id="setup-hotkey-hint" class="setup-lead">Click a key field and press the keys you want. Hotkeys only work while Path of Exile 2 is focused.</p>
           <div>
@@ -631,7 +718,7 @@
               <input type="checkbox" id="setup-pc-enabled" class="switch-input" aria-label="Enable Price Check hotkey" />
             </div>
           </div>
-          <div class="hotkey-row-card">
+          <div id="setup-hotkey-card-ritual" class="hotkey-row-card">
             <div class="hotkey-row-info">
               <div class="hotkey-row-title">Scan Ritual Favours</div>
               <div class="field-hint">Shows prices over the open <code>FAVOURS</code> window</div>
@@ -674,7 +761,7 @@
               <option value="any">Any (incl. Offline)</option>
             </select>
           </label>
-          <div class="field-row">
+          <div class="field-row public-only">
             <div>
               <div>Path of Exile account (optional)</div>
               <div class="field-hint">Price checks work without signing in. Signing in gives higher trade rate limits.</div>

@@ -44,7 +44,15 @@
     }
 
     function syncHotkeyFields() {
+      const ritualModOn = $("setup-mod-ritual")?.checked ?? true;
+      const rtCard = $("setup-hotkey-card-ritual");
+      if (rtCard) rtCard.classList.toggle("hidden", !ritualModOn);
       HOTKEYS.forEach((k) => { $(`setup-${k}-hotkey`).disabled = !$(`setup-${k}-enabled`).checked; });
+    }
+
+    function moduleEnabledInSnap(snap, id, fallback) {
+      const mod = (snap?.modules || []).find((m) => m.id === id);
+      return mod ? !!mod.enabled : fallback;
     }
 
     function open() {
@@ -54,11 +62,15 @@
       opened = true;
       const pc = s.priceCheck || {};
       const rt = s.ritual || {};
+      const mktOn = moduleEnabledInSnap(snap, "market", true);
+      const rtOn = moduleEnabledInSnap(snap, "ritual", rt.enabled !== false);
       $("setup-keep-dark").checked = !!s.overlayKeepDark;
+      if ($("setup-mod-market")) $("setup-mod-market").checked = mktOn;
+      if ($("setup-mod-ritual")) $("setup-mod-ritual").checked = rtOn;
       $("setup-pc-hotkey").value = pc.hotkey || "Ctrl+D";
       $("setup-pc-enabled").checked = pc.enabled !== false;
       $("setup-rt-hotkey").value = rt.hotkey || "F6";
-      $("setup-rt-enabled").checked = rt.enabled !== false;
+      $("setup-rt-enabled").checked = rtOn;
       $("setup-ho-hotkey").value = s.hideoutHotkey || "F5";
       $("setup-ho-enabled").checked = s.hideoutHotkeyEnabled !== false;
       $("setup-overlay").checked = pc.overlayEnabled !== false;
@@ -80,10 +92,12 @@
     }
 
     function choices() {
+      const ritualModOn = $("setup-mod-ritual")?.checked ?? true;
       return {
         priceCheckEnabled: $("setup-pc-enabled").checked,
         priceCheckHotkey: $("setup-pc-hotkey").value,
-        ritualEnabled: $("setup-rt-enabled").checked,
+        marketEnabled: $("setup-mod-market")?.checked ?? true,
+        ritualEnabled: ritualModOn && $("setup-rt-enabled").checked,
         ritualHotkey: $("setup-rt-hotkey").value,
         hideoutEnabled: $("setup-ho-enabled").checked,
         hideoutHotkey: $("setup-ho-hotkey").value,
@@ -96,7 +110,7 @@
       if (busy) return;
       busy = true;
       try {
-        if (step === 1) await ctx.api().CheckSetupHotkeys(choices());
+        if (step === 2) await ctx.api().CheckSetupHotkeys(choices());
         if (step < steps.length - 1) {
           showStep(step + 1);
         } else {
@@ -160,6 +174,11 @@
       });
     });
 
+    $("setup-mod-ritual")?.addEventListener("change", (ev) => {
+      $("setup-rt-enabled").checked = !!ev.target.checked;
+      syncHotkeyFields();
+      showError("");
+    });
     modal.querySelectorAll("[data-font-choice]").forEach((btn) => {
       btn.addEventListener("click", () => ctx.saveAppearance({ fontScale: Number(btn.dataset.fontChoice) }));
     });

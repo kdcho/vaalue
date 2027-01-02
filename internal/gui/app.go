@@ -17,6 +17,7 @@ import (
 	"github.com/kdcho/vaalue/internal/api"
 	"github.com/kdcho/vaalue/internal/config"
 	"github.com/kdcho/vaalue/internal/market"
+	"github.com/kdcho/vaalue/internal/modules"
 	"github.com/kdcho/vaalue/internal/pricecheck"
 	"github.com/kdcho/vaalue/internal/ritual"
 	"github.com/kdcho/vaalue/internal/tradebrowser"
@@ -55,6 +56,8 @@ type SettingsDTO struct {
 
 // StateSnapshot is the complete UI state pushed on startup and on every update.
 type StateSnapshot struct {
+	BuildFlavor       string                `json:"buildFlavor"`
+	Modules           []modules.ModuleInfo  `json:"modules"`
 	TradeSignedIn     bool                  `json:"tradeSignedIn"`
 	TradeAuthNeeded   bool                  `json:"tradeAuthNeeded"`
 	Rates             *market.ExchangeRates `json:"rates"`
@@ -389,7 +392,7 @@ func (a *App) snapshotLocked() StateSnapshot {
 				NormalizeQuality: a.cfg.PriceCheck.ShouldNormalizeQuality(),
 			},
 			Ritual: RitualSettingsDTO{
-				Enabled:    a.cfg.Ritual.IsEnabled(),
+				Enabled:    a.cfg.IsRitualEnabled(modules.DefaultOptionalEnabled()),
 				Hotkey:     a.cfg.Ritual.EffectiveHotkey(),
 				AutoDetect: a.cfg.Ritual.IsAutoDetect(),
 				DimEnabled: a.cfg.Ritual.IsDimEnabled(),
@@ -431,6 +434,8 @@ func (a *App) snapshotLocked() StateSnapshot {
 	}
 
 	return StateSnapshot{
+		BuildFlavor:       modules.BuildFlavor(),
+		Modules:           modules.Catalog(a.cfg),
 		TradeSignedIn:     a.tradeSignedIn,
 		TradeAuthNeeded:   a.tradeAuthNeeded,
 		Rates:             ratesCopy,
@@ -457,6 +462,13 @@ func (a *App) reloadLockedAndEmit(customStatus string) (StateSnapshot, error) {
 		return snap, err
 	}
 
+	a.mu.Lock()
+	a.cfg = cfg
+	if fi, statErr := os.Stat(a.cfgPath); statErr == nil {
+		a.cfgModTime = fi.ModTime()
+	}
+	a.mu.Unlock()
+
 	if a.priceCheck != nil {
 		a.priceCheck.Configure(
 			a.detectLeague(),
@@ -476,10 +488,6 @@ func (a *App) reloadLockedAndEmit(customStatus string) (StateSnapshot, error) {
 	a.applyWindowTheme(cfg)
 
 	a.mu.Lock()
-	a.cfg = cfg
-	if fi, statErr := os.Stat(a.cfgPath); statErr == nil {
-		a.cfgModTime = fi.ModTime()
-	}
 	if customStatus != "" {
 		a.status = customStatus
 	} else {
@@ -640,6 +648,7 @@ func (a *App) SaveSettings(s SettingsDTO) (StateSnapshot, error) {
 		rtBelow = 0
 	}
 	cfg.Ritual.Enabled = &rtEn
+	cfg.Modules.Ritual = &rtEn
 	cfg.Ritual.AutoDetect = &rtAuto
 	cfg.Ritual.DimEnabled = &rtDim
 	cfg.Ritual.DimBelowEx = &rtBelow
@@ -766,6 +775,9 @@ func saveTradeSiteRates(path string, r api.TradeSiteRates) {
 // GetMarket fetches PoE2 unique market data from poe2scout.com (cached 10 min)
 // along with curated crafting/magic-base presets.
 func (a *App) GetMarket(forceRefresh bool) (market.Snapshot, error) {
+	if !a.IsModuleEnabled(modules.IDMarket) {
+		return market.Snapshot{}, fmt.Errorf("market module is disabled")
+	}
 	ctx := a.runCtx
 	if ctx == nil {
 		ctx = context.Background()

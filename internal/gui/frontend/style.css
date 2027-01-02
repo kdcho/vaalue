@@ -2051,3 +2051,81 @@ kbd {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+/* --- Feature Modules & Extension Slots --- */
+.ext-slot-inline {
+  display: contents;
+}
+
+.tab-add {
+  min-width: 28px;
+  padding: 4px 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-dim);
+}
+.tab-add:hover {
+  color: var(--gold);
+}
+
+.modal-md {
+  width: 500px;
+}
+
+.modules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.module-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.module-card.is-core {
+  background: var(--panel-elev);
+}
+
+.module-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.module-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.module-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.module-resource-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.module-core-tag {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
